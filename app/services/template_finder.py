@@ -10,10 +10,25 @@ denenir (yeterli skor gelirse diğerlerine bakılmaz → hızlı).
 import os
 import sys
 import threading
+import time
 
 import cv2
+import numpy as np
 
 SCALES = (1.0, 1.25, 0.8, 1.1, 0.9, 1.5, 0.75, 1.33, 0.67, 1.75, 2.0)
+
+# Oyun penceresinden alınan şablonlar (fiziksel ölçek, ~1600 px genişlik)
+GAME_TEMPLATES = {"dc_text", "dc_confirm", "login_id", "otp_text",
+                  "otp_error_text", "otp_error_confirm", "notice_title",
+                  "notice_confirm", "server_header", "captcha_text", "captcha_confirm",
+                  "captcha_mismatch_text", "charselect_start"}
+GAME_REF_WIDTH = 1600.0
+GUESS_RETRY_S = 20.0
+
+
+def _nearest_scales(estimate, count=3):
+    """Tahmine en yakın `count` ölçek (önce en yakını)."""
+    return sorted(SCALES, key=lambda s: abs(s - estimate))[:count]
 
 
 def templates_dir() -> str:
@@ -47,6 +62,8 @@ class TemplateFinder:
         self._cache = {}
         self._resized = {}
         self._best_scale = {}
+        self._width_scale = {}         # kare genişliği → son tutan ölçek
+        self._guess_time = {}          # (şablon, genişlik) → son 3-ölçek denemesi
         self._lock = threading.Lock()
 
     def template(self, name):
@@ -79,8 +96,36 @@ class TemplateFinder:
             return None
         if frame.ndim == 3 and frame.shape[2] == 4:
             frame = cv2.cvtColor(frame, cv2.COLOR_BGRA2BGR)
-        known = self._best_scale.get(name)
-        order = ([known] if known else []) + [s for s in SCALES if s != known]
+        # Hızlı yol: tüm şablonlar AYNI fiziksel ölçekten alındığı için aynı
+        # genişlikteki karede bir şablonun tuttuğu ölçek diğerlerine de uyar.
+        # Ekranda OLMAYAN bir şablon (oyundayken OTP yazısı vb.) için 11
+        # ölçeği her seferinde taramak izlemeyi çok yavaşlatıyordu: ipucu
+        # varsa yalnız o denenir.
+        width = frame.shape[1]
+        known = self._best_scale.get((name, width))
+        hint = self._width_scale.get(width)
+        preferred = [s for s in (known, hint) if s]
+        preferred = list(dict.fromkeys(preferred))
+        # Bu genişlikte ölçek biliniyorsa tam tarama YAPILMAZ (pencere boyutu
+        # değişirse genişlik de değişir → yeni genişlikte yeniden taranır).
+        if preferred:
+            order = preferred
+        elif name in GAME_TEMPLATES:
+            # Oyun içindeyken HİÇBİR şablon görünmez → ölçek hiç öğrenilemez ve
+            # her turda tam tarama yapılırdı (izleme işlemciyi yerdi). Oyun
+            # şablonları ~1600 px genişlikteki istemciden alındı: ölçek pencere
+            # genişliğinden tahmin edilir. Tahmin + iki komşusu en çok
+            # GUESS_RETRY_S'de bir denenir; arada yalnız en yakın tahmin.
+            near = _nearest_scales(width / GAME_REF_WIDTH)
+            key = (name, width)
+            now = time.monotonic()
+            if now - self._guess_time.get(key, -1e9) >= GUESS_RETRY_S:
+                self._guess_time[key] = now
+                order = near
+            else:
+                order = near[:1]
+        else:
+            order = list(SCALES)       # launcher vb.: nadir, tam tarama
         best = None
         for scale in order:
             tmpl = self._scaled(name, scale)
@@ -88,12 +133,16 @@ class TemplateFinder:
             if th > frame.shape[0] or tw > frame.shape[1]:
                 continue
             result = cv2.matchTemplate(frame, tmpl, cv2.TM_CCOEFF_NORMED)
+            # Tek renk bölgede (siyah yükleme ekranı vb.) payda 0 olur ve
+            # skor inf/NaN çıkar → sahte "bulundu". Bunları eşleşme sayma.
+            result = np.nan_to_num(result, nan=0.0, posinf=0.0, neginf=0.0)
             _, score, _, loc = cv2.minMaxLoc(result)
             if best is None or score > best.score:
                 best = Match(float(score), loc[0], loc[1], tw, th, scale)
-            if scale == known and score >= threshold:
+            if scale in preferred and score >= threshold:
                 break                      # bilinen ölçek tuttu: yeter
         if best is None or best.score < threshold:
             return None
-        self._best_scale[name] = best.scale
+        self._best_scale[(name, width)] = best.scale
+        self._width_scale[width] = best.scale
         return best

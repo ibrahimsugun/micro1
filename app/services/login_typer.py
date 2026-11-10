@@ -225,6 +225,31 @@ class LoginTyper(QObject):
         except Exception as exc:                         # pragma: no cover
             self.finished.emit(False, "Beklenmeyen hata: {}".format(exc))
 
+    def type_plain(self, text, hwnd):
+        """Metni insansı yaz, ENTER'a BASMA (captcha: ardından Confirm tıklanır)."""
+        self._cancel.clear()
+        layout = keyboard_layout(hwnd)
+        bad = untypable_chars(text, layout)
+        if bad:
+            raise LoginAborted("Yazılamayan karakter: {}".format(" ".join(bad)))
+        with self._input.exclusive():
+            self._type_text(text, layout, hwnd)
+
+    def type_and_enter(self, text, hwnd):
+        """Tek alan: metni insansı yaz → kısa bekle → ENTER (OTP için).
+
+        Odak/panik kontrolü type_login ile aynıdır; LoginAborted fırlatır.
+        """
+        self._cancel.clear()
+        layout = keyboard_layout(hwnd)
+        bad = untypable_chars(text, layout)
+        if bad:
+            raise LoginAborted("Yazılamayan karakter: {}".format(" ".join(bad)))
+        with self._input.exclusive():
+            self._type_text(text, layout, hwnd)
+            self._sleep(random.uniform(0.45, 0.9), hwnd)
+            self._tap(SC_ENTER, VK_RETURN, hwnd)
+
     def type_login(self, username, password, hwnd):
         """Senkron giriş dizisi (yeniden giriş zinciri de bunu çağırır).
 

@@ -13,6 +13,7 @@ Yerleşim (üstten alta; ilk dört blok her sekmede sabit kalır):
 """
 
 import os
+import threading
 import time
 
 from PyQt5.QtCore import QTimer, Qt
@@ -48,7 +49,11 @@ from ..constants import (
 )
 from ..services.credential_store import CredentialStore
 from ..services.dc_guard import DcGuard
-from ..services.telegram_service import TelegramService
+from ..services.telegram_service import (
+    FORCE_REPLY_OTP,
+    KEYBOARD_COMMANDS,
+    TelegramService,
+)
 from ..services.hotkey_service import action_key_conflicts, display_name
 from ..services.screen_scanner import MODE_SCREEN, MODE_WINDOW
 from .live_view_window import LiveViewWindow
@@ -223,6 +228,18 @@ class MainWindow(QWidget):
         self.telegram_card = TelegramCard(self.credentials, self.telegram, self)
         self.login_tab.add_card(self.telegram_card)
         self.dc_guard.notify.connect(self._tg_notify)
+        self.dc_guard.notifyPhoto.connect(self._tg_notify_photo)
+        self.dc_guard.otpRequested.connect(self._on_otp_requested)
+        self.dc_guard.otpModeChanged.connect(self._on_otp_mode)
+        self.dc_guard.live_provider = self.ctx.live.snapshot
+        self.dc_guard.live_trusted = (
+            lambda: self.ctx.scanner.mode() == MODE_WINDOW
+            or self.ctx.state.game_focused.is_set())
+        self.dc_guard.message.connect(self._tg_send)
+        self.dc_guard.photo.connect(
+            lambda data, caption: self.telegram.send_photo(data, caption))
+        self.dc_guard.otp_channel_ready = (
+            lambda: self.telegram.running() and bool(self.telegram.chat_id))
         self.telegram.commandReceived.connect(self._on_tg_command)
         self.telegram.textReceived.connect(self._on_tg_text)
 
@@ -796,65 +813,122 @@ class MainWindow(QWidget):
         self._set_banner("DC — oyundan düşüldü", RED)
 
     # ================================================================ telegram
+    # Sohbetin iki AYRI modu var (karışmasın diye):
+    #   KOMUT MODU (varsayılan): altta komut düğmeleri; 6 rakam OTP SAYILMAZ.
+    #   OTP MODU (oyun OTP isteyince): düğmeler kalkar, Telegram yanıt kutusu
+    #   açılır; yazılan düz metin OTP olarak alınır. Bu sırada yalnız /iptal,
+    #   /durum, /panik, /yardim çalışır — diğer komutlar "önce OTP" uyarısı alır.
+    #   OTP modu bitince "komut moduna dönüldü" mesajı ve düğmeler geri gelir.
     TG_HELP = (
-        "Komutlar:
-"
-        "/durum — master, DC izleme, HP/MP
-"
-        "/log — son 10 log satırı
-"
-        "/durdur — süren yeniden giriş zincirini durdur, master'ı kapat
-"
-        "/panik — HER ŞEYİ durdur (yalnız panelden master ile açılır)
-"
-        "/yardim — bu liste"
+        "🎮 KOMUTLAR\n"
+        "/oyunagir — oyuna gir: kapalıysa launcher'dan açar, DC/giriş/OTP ekranındaysa "
+        "oradan devam eder, zaten oyundaysa ekran görüntüsü atar\n"
+        "/durum — karakterin anlık durumu + ekran görüntüsü\n"
+        "/log — son 10 log satırı\n"
+        "/durdur — süren giriş işlemini durdur, master'ı kapat\n"
+        "/panik — HER ŞEYİ durdur (yalnız panelden master ile açılır)\n"
+        "/yardim — bu liste\n\n"
+        "🔐 Oyun OTP isteyince bot OTP MODUNA geçer: o sırada yalnızca 6 haneli kodu "
+        "yaz. 🧩 Captcha gelince resmi gönderir (CAPTCHA MODU): 4 karakteri yaz. "
+        "İkisinde de vazgeçmek için /iptal."
     )
+    OTP_MODE_ALLOWED = ("/iptal", "/otp", "/captcha", "/durum", "/panik", "/yardim", "/help")
+    COMMAND_ALIASES = {"/oyunagır": "/oyunagir", "/giris": "/oyunagir",
+                       "/giriş": "/oyunagir", "/status": "/durum"}
+
+    def _tg_send(self, text):
+        """Komut modunda mesajlara komut düğmeleri eklenir; OTP modunda eklenmez."""
+        markup = None if self.dc_guard.otp_waiting() else KEYBOARD_COMMANDS
+        self.telegram.send(text, markup=markup)
 
     def _tg_notify(self, text):
         if self.telegram_card.notify_enabled():
-            self.telegram.send(text)
+            self._tg_send(text)
 
-    def _tg_status_text(self):
-        snap = self.ctx.live.snapshot()
-        hp, mp = snap.get("hp_percent"), snap.get("mp_percent")
-        lines = [
-            "📊 Durum",
+    def _tg_notify_photo(self, data, caption):
+        if self.telegram_card.notify_enabled():
+            self.telegram.send_photo(data, caption)
+
+    def _on_otp_requested(self, text):
+        self.telegram.send(text, markup=FORCE_REPLY_OTP)
+
+    def _on_otp_mode(self, active):
+        if not active:
+            self.telegram.send("↩️ OTP modu bitti — komut moduna dönüldü.",
+                               markup=KEYBOARD_COMMANDS)
+
+    def _tg_status_async(self):
+        """Ekran yakalama GUI'yi dondurmasın: rapor ayrı thread'de hazırlanır."""
+        extra = [
             "Master: " + self._master_text().replace("MASTER · ", ""),
             "DC izleme: " + (self.login_tab.dc_status_text() or "—"),
-            "HP: {} · MP: {}".format(
-                "—" if hp is None else "%{:.0f}".format(hp),
-                "—" if mp is None else "%{:.0f}".format(mp)),
-            "Oyun penceresi: " + ("bulundu" if self.dc_guard._game_hwnd() else "yok"),
         ]
-        return "
-".join(lines)
 
-    def _on_tg_command(self, command, _args):
+        def work():
+            try:
+                _state, text, jpeg = self.dc_guard.status_report()
+            except Exception as exc:
+                self._tg_send("Durum okunamadı: {}".format(exc))
+                return
+            self._tg_send(text + "\n" + "\n".join(extra))
+            if jpeg:
+                self.telegram.send_photo(jpeg, "Anlık ekran")
+        threading.Thread(target=work, name="tg-durum", daemon=True).start()
+
+    def _on_tg_command(self, command, args):
+        command = self.COMMAND_ALIASES.get(command, command)
+        if self.dc_guard.otp_waiting() and command not in self.OTP_MODE_ALLOWED:
+            if self.dc_guard.prompt_kind() == "captcha":
+                text = ("⏳ Şu an CAPTCHA MODUNDASIN — oyun captcha bekliyor.\n"
+                        "Önce resimdeki 4 karakteri yaz ya da /iptal ile vazgeç.")
+            else:
+                text = ("⏳ Şu an OTP MODUNDASIN — oyun OTP bekliyor.\n"
+                        "Önce 6 haneli OTP'yi yaz ya da /iptal ile vazgeç.")
+            self.telegram.send(text, markup=FORCE_REPLY_OTP)
+            return
         if command in ("/yardim", "/help", "/start"):
-            self.telegram.send(self.TG_HELP)
+            self._tg_send(self.TG_HELP)
         elif command == "/durum":
-            self.telegram.send(self._tg_status_text())
+            self._tg_status_async()
+        elif command == "/oyunagir":
+            self._tg_send("🔎 Durum kontrol ediliyor…")
+            self.dc_guard.enter_game()
         elif command == "/log":
             lines = self.login_tab.recent_log(10)
-            self.telegram.send("🧾 Son log:
-" + "
-".join(lines) if lines else "Log boş.")
+            self._tg_send("🧾 Son log:\n" + "\n".join(lines) if lines else "Log boş.")
         elif command == "/durdur":
             self.dc_guard.cancel()
             self.manager.set_master(False)
-            self.telegram.send("⏹ Yeniden giriş zinciri durduruldu, master kapatıldı.")
+            self._tg_send("⏹ Süren giriş işlemi durduruldu, master kapatıldı.")
+        elif command == "/iptal":
+            if self.dc_guard.otp_waiting():
+                self.dc_guard.cancel()
+                self.telegram.send("Bekleme iptal edildi, giriş durduruldu.")
+            else:
+                self._tg_send("İptal edilecek bir OTP beklemesi yok.")
+        elif command in ("/otp", "/captcha"):
+            self._on_tg_text(args)
         elif command == "/panik":
             self.manager.panic()
             self.login_tab.typer.cancel()
             self.dc_guard.cancel()
-            self.telegram.send("🛑 PANİK: her şey durduruldu. Yalnız panelden master ile açılır.")
+            self._tg_send("🛑 PANİK: her şey durduruldu. Yalnız panelden master ile açılır.")
         else:
-            self.telegram.send("Bilinmeyen komut: {}
+            self._tg_send("Bilinmeyen komut: {}\n\n{}".format(command, self.TG_HELP))
 
-{}".format(command, self.TG_HELP))
-
-    def _on_tg_text(self, _text):
-        self.telegram.send("Komutları görmek için /yardim yaz.")
+    def _on_tg_text(self, text):
+        if self.dc_guard.otp_waiting():
+            reply = self.dc_guard.offer_otp(text)
+            accepted = reply.startswith("👍")
+            self.telegram.send(reply, markup=None if accepted else FORCE_REPLY_OTP)
+            return
+        compact = "".join((text or "").split())
+        if (len(compact) == 6 and compact.isdigit()) or (
+                len(compact) == 4 and compact.isalnum()):
+            self._tg_send("Şu an OTP / captcha istenmiyor (komut modundasın). Oyuna "
+                          "girmek için /oyunagir.")
+            return
+        self._tg_send("Komutlar için /yardim yaz ya da alttaki düğmeleri kullan.")
 
     def _on_recovered(self):
         self._set_banner("")

@@ -30,6 +30,7 @@ TESTS = [
     "test_ornek_goruntuler.py",   # cevrimdisi: gercek oyun PNG'leri, pencere acmaz
     "test_rpr_gercek.py",         # cevrimdisi: gercek yanik silah goruntuleri
     "test_dc_koruma.py",          # cevrimdisi: DC/launcher/giris/OTP goruntuleri + zincir
+    "test_telegram.py",           # cevrimdisi: yerel sahte Telegram API sunucusu
     "test_uygulama.py",           # gercek ana pencere
 ]
 

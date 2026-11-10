@@ -69,14 +69,20 @@ class TelegramCard(Card):
         self.add_layout(buttons)
         self.add(self.unpair_button)
 
-        self.notify_check = QCheckBox("DC / yeniden giriş bildirimlerini gönder", self)
+        self.notify_check = QCheckBox("Durum bildirimlerini gönder", self)
         self.notify_check.setToolTip(
-            "Karakter düşünce, OTP ekranı gelince ve zincir durduğunda/başarısız "
-            "olduğunda Telegram'a mesaj gelir.")
+            "Durum kontrolü sürekli çalışır. Şu durumlarda Telegram'a mesaj gelir:\n"
+            "• karakter öldü (ekran görüntüsüyle) / dirildi\n"
+            "• DC — sunucudan düştü\n"
+            "• oyun kapandı / giriş ekranına döndü\n"
+            "• yeniden giriş adımları ve hatalar\n\n"
+            "OTP isteme ve komut yanıtları bu tikten bağımsız HER ZAMAN gönderilir.")
         self.add(self.notify_check)
         self.add(hint_label(
-            "Bota yazabileceğin komutlar: /durum, /log, /durdur, /panik, /yardim. "
-            "Yalnız eşleşmiş sohbet dinlenir; başkalarının mesajları yok sayılır.", self))
+            "Komutlar Telegram'daki Menü düğmesinde ve sohbetin altındaki düğmelerde: "
+            "/oyunagir, /durum, /log, /durdur, /panik, /yardim. OTP istenince bot "
+            "OTP moduna geçer; o sırada yalnız 6 haneli kod beklenir (/iptal ile "
+            "vazgeçilir). Yalnız eşleşmiş sohbet dinlenir.", self))
 
         # ---------------------------------------------------- kayıtlı ayarlar
         opts = store.options

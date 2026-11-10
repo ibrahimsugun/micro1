@@ -13,6 +13,7 @@ import os
 from PyQt5.QtCore import QTimer, Qt, pyqtSignal
 from PyQt5.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QListWidget,
@@ -20,11 +21,13 @@ from PyQt5.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from ...services import window_capture
+from ...services.dc_guard import SERVER_NAMES
 from ...services.login_typer import LoginTyper, untypable_chars
 from ..theme import AMBER, CARD_SPACING, GREEN, MUTED, RED
 from ..widgets.card import Card, field_label, hint_label
@@ -178,13 +181,53 @@ class LoginTab(QWidget):
             "gelince 'bip bip' çalar ve bekler.\n\n"
             "Program YÖNETİCİ olarak çalışmalıdır."
         )
+        self.otp_check = QCheckBox("OTP iste", card)
+        self.otp_check.setToolTip(
+            "OTP ekranı gelince Telegram'dan 6 haneli OTP'yi ister ve 3 dk bekler.\n"
+            "Yanıtı (ör. 123456 ya da /otp 123456) OTP kutusuna tıklayıp insan gibi "
+            "yazar ve ENTER'a basar. OTP hatalıysa çıkan çerçevede Confirm'e basıp "
+            "yeniden ister (en çok 5 kez).\n\n"
+            "Telegram kartında bot bağlı ve eşleşmiş olmalıdır."
+        )
         checks = QHBoxLayout()
         checks.setContentsMargins(0, 0, 0, 0)
-        checks.setSpacing(16)
+        checks.setSpacing(12)
         checks.addWidget(self.dc_alarm_check)
         checks.addWidget(self.relogin_check)
+        checks.addWidget(self.otp_check)
         checks.addStretch(1)
         card.add_layout(checks)
+
+        card.add(field_label("Sunucu / kanal (OTP sonrası)", card))
+        server_row = QHBoxLayout()
+        server_row.setContentsMargins(0, 0, 0, 0)
+        server_row.setSpacing(6)
+        self.server_combo = QComboBox(card)
+        self.server_combo.addItem("Seçme — OTP'de dur")
+        self.server_combo.addItems(SERVER_NAMES)
+        self.server_combo.setToolTip(
+            "OTP kabul edilince: Notice'te Confirm → bu sunucuya tıklanır → yanda açılan "
+            "kanallardan seçilene ÇİFT tıklanır → captcha Telegram'dan sana sorulur.\n"
+            "Sıra oyundaki listeyle aynıdır (1. OREADS … 8. ZERO).")
+        self.channel_spin = QSpinBox(card)
+        self.channel_spin.setRange(1, 10)
+        self.channel_spin.setPrefix("Kanal ")
+        self.channel_spin.setFixedWidth(90)
+        self.channel_spin.setToolTip("Kanal sırası: ZERO + Kanal 4 = ZERO4.")
+        server_row.addWidget(self.server_combo, 1)
+        server_row.addWidget(self.channel_spin)
+        card.add_layout(server_row)
+
+        card.add(field_label("Karakter adı", card))
+        self.char_edit = QLineEdit(card)
+        self.char_edit.setPlaceholderText("ör. Kabullen (boş = karakter seçiminde dur)")
+        self.char_edit.setToolTip(
+            "Captcha sonrası karakter seçim ekranında bu adı arar: adı ekrandan okur "
+            "(Windows OCR), değilse alttaki oklarla 1→4 slot arasında gezer (her geçişte "
+            "4 sn bekler), bulunca Start Game'e basar.\n"
+            "Büyük/küçük harf önemsizdir ama ad TAM eşleşmelidir: 'Kabullen' "
+            "'KabullennElbetBirgun' ile karışmaz.")
+        card.add(self.char_edit)
 
         card.add(field_label("Launcher dosyası", card))
         path_row = QHBoxLayout()
@@ -230,12 +273,24 @@ class LoginTab(QWidget):
         opts = self.store.options
         self.dc_alarm_check.setChecked(bool(opts.get("dc_alarm", False)))
         self.relogin_check.setChecked(bool(opts.get("relogin", False)))
+        self.otp_check.setChecked(bool(opts.get("otp_request", False)))
+        try:
+            self.server_combo.setCurrentIndex(
+                max(0, min(len(SERVER_NAMES), int(opts.get("server_index", 0)))))
+            self.channel_spin.setValue(int(opts.get("channel_index", 1)))
+        except (TypeError, ValueError):
+            pass
+        self.char_edit.setText(str(opts.get("character_name", "")))
         self.launcher_edit.setText(str(opts.get("launcher_path", "")))
         self._push_dc_options()
         self._refresh_dc_idle()
 
         self.dc_alarm_check.toggled.connect(self._on_dc_option)
         self.relogin_check.toggled.connect(self._on_dc_option)
+        self.otp_check.toggled.connect(self._on_dc_option)
+        self.server_combo.currentIndexChanged.connect(self._on_dc_option)
+        self.channel_spin.valueChanged.connect(self._on_dc_option)
+        self.char_edit.editingFinished.connect(self._on_dc_option)
         self.launcher_edit.editingFinished.connect(self._on_dc_option)
         self.launcher_browse.clicked.connect(self._browse_launcher)
         self.relogin_now_button.clicked.connect(self._relogin_now)
@@ -253,6 +308,10 @@ class LoginTab(QWidget):
             self.launcher_edit.text().strip(),
             tuple(pos) if isinstance(pos, (list, tuple)) and len(pos) == 2 else None,
         )
+        self.guard.otp_enabled = self.otp_check.isChecked()
+        self.guard.server_index = self.server_combo.currentIndex()
+        self.guard.channel_index = self.channel_spin.value()
+        self.guard.character_name = self.char_edit.text().strip()
 
     def _on_dc_option(self, *_):
         self._push_dc_options()
@@ -260,6 +319,10 @@ class LoginTab(QWidget):
             self.store.save_options(
                 dc_alarm=self.dc_alarm_check.isChecked(),
                 relogin=self.relogin_check.isChecked(),
+                otp_request=self.otp_check.isChecked(),
+                server_index=self.server_combo.currentIndex(),
+                channel_index=self.channel_spin.value(),
+                character_name=self.char_edit.text().strip(),
                 launcher_path=self.launcher_edit.text().strip(),
             )
         except Exception as exc:
