@@ -21,7 +21,8 @@ class LiveStatus:
             "target_present": False,
             "target_percent": 0.0,
             "rpr_broken": False,
-            "rpr_ratio": None,
+            "rpr_ratio": None,         # canlı yanık oranı (0-1), kayıt yoksa None
+            "rpr_trigger": None,       # o alanın tetik eşiği (0-1)
             "party": [],              # [{"index":0,"percent":97.0,"present":True}, ...]
             "party_count": 0,
             "input_backend": "-",

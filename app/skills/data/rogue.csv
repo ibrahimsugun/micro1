@@ -1,0 +1,69 @@
+﻿Sınıf,Ağaç,Skill Adı,Tür,Lv/Pts,MP,Cooldown (s),Cast (s),Süre (s),Süre Kesin,Açıklama
+Rogue,Basic,Stroke,Aktif,1,2,0.5,0,,,%70 hasar
+Rogue,Basic,Sprint,Buff,1,5,6,0,15,tahmini,Hızı geçici artırır
+Rogue,Basic,Whipping,Buff,1,5,30,0,15,tahmini,Hızı geçici artırır
+Rogue,Basic,Determination,Buff,1,5,60,0,30,evet,30s fiziksel hasar +%30
+Rogue,Basic,Belief,Buff,1,5,60,0,30,evet,30s büyü hasarı +%30
+Rogue,Basic,Archery,Aktif,3,0,0,1.3,,,Ok ile saldırı
+Rogue,Basic,Stab,Aktif,5,5,5.2,0,,,Hançerle %150 hasar
+Rogue,Basic,Stab2,Aktif,7,5,5.2,0,,,Hançerle %150 + 50 ek kaçırmasız
+Rogue,Basic,Archery2,Aktif,9,7,0,1.3,,,%120 ok hasarı
+Rogue,Basic,Swift,Buff,10,15,0,1.5,600,tahmini,Parti üyesinin hızını artırır
+Rogue,Basic,Strength Of Wolf,Buff,30,30,0,1.7,120,tahmini,Parti saldırı gücünü artırır
+Rogue,Basic,Anger Explosion,Aktif,50,0,30,0,,,Öfke doluyken AoE hasar
+Rogue,Archery,Through Shot,Aktif,0,15,0,1.3,,,%150 hasar
+Rogue,Archery,Fire Arrow,Ateş,5,10,3.2,1.3,,,Alev oku
+Rogue,Archery,Poison Arrow,Aktif,10,10,3.2,1.3,,,Zehir oku
+Rogue,Archery,Multiple Shot,Aktif,15,40,0,1.3,,,3 ok birden
+Rogue,Archery,Guided Arrow,Aktif,20,40,0,1.3,,,%100 isabetli ok
+Rogue,Archery,Perfect Shot,Aktif,25,70,0,1.3,,,%200 hasar
+Rogue,Archery,Fire Shot,Ateş,30,30,4.2,1.3,,,Ek alev hasarlı ok
+Rogue,Archery,Poison Shot,Aktif,35,30,4.2,1.3,,,Ek zehir hasarlı ok
+Rogue,Archery,Arc Shot,Aktif,40,100,0,1.3,,,%250 hasar
+Rogue,Archery,Explosive Shot,Ateş,45,50,4.2,1.3,,,En güçlü alev oku
+Rogue,Archery,Viper,Aktif,50,50,4.2,1.3,,,En güçlü zehir oku
+Rogue,Archery,Counter Strike,Aktif,52,150,60,1,,,"Kritik ok, %100 isabet"
+Rogue,Archery,Arrow Shower,Aktif,55,150,0,1.5,,,5 ok birden
+Rogue,Archery,Shadow Shot,Aktif,57,200,0,1.3,,,%100 isabet %200 hasar
+Rogue,Archery,Shadow Hunter,Aktif,60,300,0,1.3,,,%100 isabet %300 hasar
+Rogue,Archery,Ice Shot,Buz,62,200,6,1.3,3,tahmini,%300 hasar + yavaşlatma şansı
+Rogue,Archery,Lighting Shot,Aktif,66,200,6,1.3,3,evet,%300 hasar + 3s sersemletme
+Rogue,Archery,Dark Pursuer,Aktif,70,350,0,1.3,,,%100 isabet %350 hasar
+Rogue,Archery,Blow Arrow,Aktif,72,200,0,0,,,Hareket halinde ok ile %200 hasar
+Rogue,Archery,Blinding Strafe,Aktif,75,300,60,1.3,2,tahmini,%400 hasar + körlük (PvP)
+Rogue,Archery,Power Shot,Aktif,80,400,60,1.3,,,Yüksek hasar oku
+Rogue,Assassinate,Jab,Aktif,0,10,5.2,0,,,Savunma yok sayan saldırı
+Rogue,Assassinate,Blood Drain,Aktif,10,20,60,1.6,,,Düşman HP'inin %5'ini emer
+Rogue,Assassinate,Pierce,Aktif,15,20,10.2,0,,,%200 hasar
+Rogue,Assassinate,Shock,Aktif,20,20,5.2,0,,,Savunma yok sayan saldırı (güçlü)
+Rogue,Assassinate,Illusion,Debuff,30,30,10.2,1.6,30,tahmini,Düşman isabet şansını düşürür
+Rogue,Assassinate,Thrust,Aktif,35,50,10.2,0,,,%400 hasar
+Rogue,Assassinate,Cut,Aktif,40,50,5.2,0,,,Savunma yok sayan saldırı (en güçlü)
+Rogue,Assassinate,Stealth,Buff,45,270,9,3,80,evet,80s görünmezlik
+Rogue,Assassinate,Vampiric Touch,Aktif,50,50,60,1.6,,,HP'in %10'unu emer
+Rogue,Assassinate,Spike,Aktif,55,100,11.2,0,,,%600 hasar
+Rogue,Assassinate,Throwing Knife,Aktif,63,350,10,1.3,,,"%300 hasar, 20m mesafeye bıçak"
+Rogue,Assassinate,Bloody Beast,Aktif,70,100,5.2,0,,,Savunma yok sayan saldırı (en üst)
+Rogue,Assassinate,Blinding,Aktif,72,200,60,0,2,evet,%500 hasar + 2s körlük (PvP)
+Rogue,Assassinate,Beast Hiding,Buff,75,250,40,0,3,evet,%300 hasar + 3s görünmezlik (PvP)
+Rogue,Assassinate,Critical Point,Aktif,80,200,60,0,,,Kritik saldırı (PvP)
+Rogue,Search,Hide,Buff,0,40,5.5,1.5,40,evet,40s görünmezlik (hareketsiz)
+Rogue,Search,Minor Healing,İyileşme,5,100,0.1,0,,,60 HP iyileştirir
+Rogue,Search,Evade,Buff,10,40,30,0,30,tahmini,Savunma +200
+Rogue,Search,Cat's Eyes,Buff,15,60,4,1.5,50,evet,50s görünmez düşmanı görür
+Rogue,Search,Light Feet,Buff,25,40,10.2,0,10,evet,Hızı geçici +2 artırır
+Rogue,Search,Safety,Buff,30,80,30,0,30,tahmini,Savunma +400
+Rogue,Search,Lupine Eyes,Buff,35,200,9,2,50,evet,50s parti ile görünmez düşmanı görür
+Rogue,Search,Cure Curse,Buff,36,80,1.2,1.5,,,Direnç büyülerini temizler
+Rogue,Search,Cure Disease,Buff,48,80,1.2,1.5,,,HP azaltan büyüleri temizler
+Rogue,Search,Scaled Skin,Buff,60,160,30,0,30,tahmini,Savunma +800
+Rogue,Search,Wild Advent,Buff,70,130,120,0,,,Belirli mesafedeki düşmana ışınlanır
+Rogue,Search,Concentration,Buff,75,200,40,1.5,15,evet,15s saldırı kaçırmaz
+Rogue,Search,Smoke Screen,Debuff,80,250,180,1.5,10,tahmini,"Alana duman, düşmanları körleştirir (PvP)"
+Rogue,Master,Valor,Pasif,0,0,0,0,,,[Pasif] HP<%30 iken tüm direniş +50
+Rogue,Master,Magic Shield,Buff,2,200,60,1,30,tahmini,Tüm direnişi geçici artırır
+Rogue,Master,Absoluteness,Pasif,5,0,0,0,,,[Pasif] Tüm saldırı hasarı −%10
+Rogue,Master,Matchless,Pasif,10,0,0,0,,,[Pasif] Alınan tüm hasar −%15
+Rogue,Master,Source Marking,Debuff,15,200,120,1.5,30,tahmini,Görünmez olamaz markası (PvP)
+Rogue,Master,Weapon Cancelation,Debuff,20,250,60,0.7,,,Silah iptal etme şansı (PvP)
+Rogue,Master,Eskrima,Aktif,23,300,50,0,,,Kanama + hançer/yay savunma −%10

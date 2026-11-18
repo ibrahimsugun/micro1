@@ -71,6 +71,10 @@ class InputService:
     def __init__(self, app_state):
         self._state = app_state
         self._lock = threading.Lock()
+        # Hedef seç (parti satırına tık) + tuş dizisi: heal ve buff modülleri
+        # bunu ORTAK kilitle yapar, aradaki başka tıklama hedefi değiştirmesin.
+        # Yalnız tık+tuş süresince (~0.2 sn) tutulur; cast beklemesi dışarıda.
+        self.target_lock = threading.RLock()
         self._driver = None
         self._keyboard = None
         self._backend_name = self.BACKEND_FALLBACK

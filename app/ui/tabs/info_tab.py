@@ -4,8 +4,7 @@ Loglama yoktur (performans kararı); burada görülen her şey RAM içindeki
 LiveStatus tablosundan gelir.
 """
 
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from ..theme import CARD_SPACING, GREEN, MUTED, RED, TEXT
 from ..widgets.card import Card, field_label
@@ -13,8 +12,6 @@ from ..widgets.status_board_widget import StatusBoardWidget
 
 
 class InfoTab(QWidget):
-    testKeyRequested = pyqtSignal()
-
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -54,38 +51,6 @@ class InfoTab(QWidget):
         self.board = StatusBoardWidget(self)
         root.addWidget(self.board)
 
-        system_box = Card("Sistem", self)
-        system = QGridLayout()
-        system.setContentsMargins(0, 0, 0, 0)
-        system.setHorizontalSpacing(8)
-        system.setVerticalSpacing(4)
-        system.addWidget(field_label("Girdi arka ucu", system_box), 0, 0)
-        self.backend_label = QLabel("—", system_box)
-        self.backend_label.setToolTip(
-            "Interception sürücüsü bulunduysa donanım seviyesinde tuş "
-            "gönderilir; aksi halde PyAutoGUI/win32 yedeği kullanılır."
-        )
-        system.addWidget(self.backend_label, 0, 1)
-        system.addWidget(field_label("Ekran tarayıcı", system_box), 1, 0)
-        self.scanner_label = QLabel("—", system_box)
-        system.addWidget(self.scanner_label, 1, 1)
-        system.addWidget(field_label("Oyun penceresi", system_box), 2, 0)
-        self.window_label = QLabel("—", system_box)
-        self.window_label.setWordWrap(True)
-        system.addWidget(self.window_label, 2, 1)
-        system.setColumnStretch(1, 1)
-        system_box.add_layout(system)
-
-        self.test_key_button = QPushButton("Test tuşu gönder", system_box)
-        self.test_key_button.setToolTip(
-            "Girdi yolunu denemek için 3 saniye sonra 'A' tuşunu gönderir. "
-            "Tamam'a bastıktan sonra Not Defteri gibi bir pencereye geç: harf "
-            "oraya düşüyorsa arka uç çalışıyor demektir. Oyun penceresi "
-            "kontrolüne takılmaz, yalnız panik açıkken çalışmaz."
-        )
-        self.test_key_button.clicked.connect(self.testKeyRequested)
-        system_box.add(self.test_key_button)
-        root.addWidget(system_box)
         root.addStretch(1)
 
     # ------------------------------------------------------------------ güncelle
@@ -117,7 +82,10 @@ class InfoTab(QWidget):
 
         rpr = snapshot.get("rpr_broken")
         rpr_ratio = snapshot.get("rpr_ratio")
+        rpr_trigger = snapshot.get("rpr_trigger")
         suffix = "" if rpr_ratio is None else " · yanık %{:.1f}".format(rpr_ratio * 100)
+        if rpr_ratio is not None and rpr_trigger:
+            suffix += " / eşik %{:.1f}".format(rpr_trigger * 100)
         rpr_label = self._values["rpr"]
         rpr_label.setText(("KIRIK" if rpr else "sağlam") + suffix)
         rpr_label.setStyleSheet(
@@ -127,18 +95,6 @@ class InfoTab(QWidget):
         members = snapshot.get("party") or []
         self._values["party_count"].setText(str(len(members)))
         self._sync_party(members)
-
-        self.backend_label.setText(snapshot.get("input_backend", "—"))
-        self.scanner_label.setText("{} · {:.1f} fps".format(
-            scanner_backend or "—", snapshot.get("scanner_fps", 0.0)
-        ))
-        self.window_label.setText(window_title or "ayarlanmadı")
-        self.window_label.setStyleSheet(
-            "color: {};".format(GREEN if window_focused else RED)
-        )
-        self.window_label.setToolTip(
-            "odakta" if window_focused else "odakta değil"
-        )
 
     def _sync_party(self, members):
         while len(self._party_labels) < len(members):

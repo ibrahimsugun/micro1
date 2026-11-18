@@ -1,14 +1,16 @@
-"""Priest sekmesi: tekli heal, parti heal ve 6 satırlık buff bölümü.
+"""Priest sekmesi: tekli heal, parti heal ve 4 satırlık buff bölümü.
 
-Heal ve buff AYRI modüllerdir: ayrı tık, ayrı kısayol, ayrı döngü hızı.
-Buff hücreleri 2 sütun x 3 satır ızgarasına yerleşir (kullanıcı kararı).
+Heal ve buff içeride AYRI modüllerdir, ama tek bir AKTİF/PASİF anahtarı ve
+tek kısayolla birlikte açılıp kapanırlar (yalnız tiki açık satırlar çalışır).
+Buff satırları Atak sekmesindeki skill satırı düzenindedir (alt alta, ikonlu).
 """
 
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QGridLayout,
+    QMessageBox,
+    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -22,11 +24,26 @@ from ...constants import (
     MODULE_HEAL,
 )
 from ...modules.buff_module import BUFF_ROW_COUNT
+from ..async_task import run_async
 from ..theme import CARD_SPACING
-from ..widgets.buff_row_widget import BuffRowWidget
+from ..widgets.buff_row_widget import BuffRowWidget, skill_icon_label
 from ..widgets.card import Card, field_label, field_row
-from ..widgets.common import ActionKeyCombo, PageCombo, PercentSpin
+from ..widgets.common import ActionKeyCombo, AnimatedComboBox, PageCombo, ThresholdSlider
 from ..widgets.module_header import ModuleHeader
+
+
+# Satır sırasıyla sabit buff skilleri (yalnız ikon + isim gösterimi).
+BUFF_SKILLS = [
+    {"job": "priest", "id": "skillicon_57_1116", "name": "Massiveness"},
+    {"job": "priest", "id": "skillicon_60_1116", "name": "Insensibility Peel"},
+    # Priest "Strength" (Base, Lv4, STR +15, 5 dk). Oyunda ikonu Gain ile aynı.
+    {"job": "priest", "id": "skillicon_04_1040", "name": "Strength"},
+    {"job": "priest", "id": "skillicon_45_1116", "name": "Fresh Mind"},
+]
+SINGLE_HEAL_COLOR = "#16a34a"   # yeşil
+PARTY_HEAL_COLOR = "#e08a00"    # turuncu
+SINGLE_HEAL_SKILL = ("priest", "skillicon_45_1115", "Superior Healing")
+PARTY_HEAL_SKILL = ("priest", "skillicon_60_1115", "Group Complete Healing")
 
 
 class PriestTab(QWidget):
@@ -43,12 +60,17 @@ class PriestTab(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(CARD_SPACING + 1)
 
-        # ------------------------------------------------------------- heal
-        self.heal_header = ModuleHeader(
-            "Priest · heal", MODULE_HEAL, hotkey_service,
-            DEFAULT_LOOP_MS["heal"], self,
+        # ------------------------------------------------------------- başlık
+        # Tek anahtar: heal + buff modüllerini birlikte açar/kapatır. Kısayol
+        # heal modülünün kimliğiyle kaydedilir (eski profillerle uyumlu).
+        self.header = ModuleHeader(
+            "Priest", MODULE_HEAL, hotkey_service, DEFAULT_LOOP_MS["heal"], self,
         )
-        root.addWidget(self.heal_header)
+        self.header.setToolTip(
+            "Heal ve buff birlikte açılır/kapanır; yalnız tiki açık satırlar çalışır."
+        )
+        root.addWidget(self.header)
+        self._states = {MODULE_HEAL: "stopped", MODULE_BUFF: "stopped"}
 
         single_box = Card("Tekli heal", self)
         single_box.setToolTip(
@@ -57,16 +79,19 @@ class PriestTab(QWidget):
         )
         self.single_check = QCheckBox("Aktif", single_box)
         self.single_check.setToolTip("Tekli heal satırını aç/kapa.")
-        self.single_threshold = PercentSpin(
-            70, single_box,
+        self.single_threshold = ThresholdSlider(
+            70, SINGLE_HEAL_COLOR, single_box,
             tooltip="Bu yüzdenin altına düşen hedefe heal basılır.",
         )
         self.single_key = ActionKeyCombo(single_box)
         self.single_page = PageCombo(single_box)
-        single_box.add_layout(field_row(
-            self.single_check, None, self.single_threshold,
+        self.single_icon = skill_icon_label(*SINGLE_HEAL_SKILL, single_box)
+        single_row = field_row(
+            self.single_check, self.single_icon, self.single_threshold,
             self.single_key, self.single_page, spacing=5,
-        ))
+        )
+        single_row.setStretchFactor(self.single_threshold, 1)
+        single_box.add_layout(single_row)
 
         self.party_click_check = QCheckBox("Partiye bas", single_box)
         self.party_click_check.setToolTip(
@@ -84,16 +109,19 @@ class PriestTab(QWidget):
         )
         self.party_check = QCheckBox("Aktif", party_box)
         self.party_check.setToolTip("Parti heal satırını aç/kapa.")
-        self.party_threshold = PercentSpin(
-            60, party_box,
+        self.party_threshold = ThresholdSlider(
+            60, PARTY_HEAL_COLOR, party_box,
             tooltip="Üyeler bu yüzdenin altına düşünce sayılır.",
         )
         self.party_key = ActionKeyCombo(party_box)
         self.party_page = PageCombo(party_box)
-        party_box.add_layout(field_row(
-            self.party_check, None, self.party_threshold,
+        self.party_icon = skill_icon_label(*PARTY_HEAL_SKILL, party_box)
+        party_row = field_row(
+            self.party_check, self.party_icon, self.party_threshold,
             self.party_key, self.party_page, spacing=5,
-        ))
+        )
+        party_row.setStretchFactor(self.party_threshold, 1)
+        party_box.add_layout(party_row)
 
         self.party_trigger = QSpinBox(party_box)
         self.party_trigger.setRange(1, MAX_PARTY_MEMBERS)
@@ -110,7 +138,7 @@ class PriestTab(QWidget):
         # satırın arkası oyun dünyasıdır) ve sayıyı kullanıcı zaten biliyor.
         # Elle verilince sayım maliyeti de hata riski de sıfırlanır; Solo
         # seçilirse parti hiç okunmaz.
-        self.party_count = QComboBox(party_box)
+        self.party_count = AnimatedComboBox(party_box)
         self.party_count.addItem("Otomatik", None)
         self.party_count.addItem("Solo (parti yok)", 0)
         for n in range(1, MAX_PARTY_MEMBERS + 1):
@@ -121,35 +149,31 @@ class PriestTab(QWidget):
             "Solo seçilirse parti hiç okunmaz. Otomatik sayım oyun dünyasını "
             "üye sanabilir, bu yüzden elle vermek daha güvenilirdir."
         )
+        self.scan_button = QPushButton("Partiyi tara", party_box)
+        self.scan_button.setToolTip(
+            "Parti satırlarını sırayla kontrol eder: 1. üye var mı, 2. üye var "
+            "mı... İlk boş satırda durur ve bulunan sayıyı Üye sayısına yazar. "
+            "Canların tam dolu olması gerekmez.")
+        self.scan_button.clicked.connect(self._scan_party)
         party_box.add_layout(field_row(
-            field_label("Üye sayısı", party_box), None, self.party_count
+            field_label("Üye sayısı", party_box), None, self.scan_button,
+            self.party_count
         ))
         root.addWidget(party_box)
 
         # ------------------------------------------------------------- buff
-        self.buff_header = ModuleHeader(
-            "Priest · buff", MODULE_BUFF, hotkey_service,
-            DEFAULT_LOOP_MS["buff"], self,
-        )
-        self.buff_header.setToolTip(
-            "Buff modülü heal tikinden BAĞIMSIZDIR; ayrı açılıp kapanır."
-        )
-        root.addWidget(self.buff_header)
-
         buff_box = Card("Buff satırları", self)
-        buff_grid = QGridLayout()
-        buff_grid.setContentsMargins(0, 0, 0, 0)
-        buff_grid.setHorizontalSpacing(8)
-        buff_grid.setVerticalSpacing(6)
+        buff_list = QVBoxLayout()
+        buff_list.setContentsMargins(0, 0, 0, 0)
+        buff_list.setSpacing(4)
         self.buff_rows = []
         for i in range(BUFF_ROW_COUNT):
-            row = BuffRowWidget(i, buff_box)
+            skill = BUFF_SKILLS[i] if i < len(BUFF_SKILLS) else None
+            row = BuffRowWidget(i, skill, buff_box)
             row.changed.connect(self._on_buff_changed)
             self.buff_rows.append(row)
-            buff_grid.addWidget(row, i // 2, i % 2)   # 2×2 yerleşim
-        buff_grid.setColumnStretch(0, 1)
-        buff_grid.setColumnStretch(1, 1)
-        buff_box.add_layout(buff_grid)
+            buff_list.addWidget(row)
+        buff_box.add_layout(buff_list)
         root.addWidget(buff_box)
         root.addStretch(1)
 
@@ -162,13 +186,10 @@ class PriestTab(QWidget):
         self.party_threshold.valueChanged.connect(self._on_heal_changed)
         self.party_trigger.valueChanged.connect(self._on_heal_changed)
         self.party_count.currentIndexChanged.connect(self._on_party_count)
+        self.heal.partyCountDetected.connect(self._on_party_count_detected)
 
-        self.heal_header.enabledChanged.connect(self._on_heal_toggle)
-        self.heal_header.hotkeyChanged.connect(lambda _: self.changed.emit())
-        self.heal_header.loopChanged.connect(self._on_heal_loop)
-        self.buff_header.enabledChanged.connect(self._on_buff_toggle)
-        self.buff_header.hotkeyChanged.connect(lambda _: self.changed.emit())
-        self.buff_header.loopChanged.connect(self._on_buff_loop)
+        self.header.enabledChanged.connect(self._on_toggle)
+        self.header.hotkeyChanged.connect(lambda _: self.changed.emit())
 
     # ------------------------------------------------------------------ olaylar
     def _on_heal_changed(self, *_args):
@@ -179,24 +200,14 @@ class PriestTab(QWidget):
         self.apply_buff()
         self.changed.emit()
 
-    def _on_heal_toggle(self, checked):
-        ok = self.manager.request_enable(MODULE_HEAL, checked)
-        if checked and not ok:
-            self.heal_header.set_checked_silently(False)
-        self.changed.emit()
-
-    def _on_buff_toggle(self, checked):
-        ok = self.manager.request_enable(MODULE_BUFF, checked)
-        if checked and not ok:
-            self.buff_header.set_checked_silently(False)
-        self.changed.emit()
-
-    def _on_heal_loop(self, value):
-        self.heal.set_loop_ms(value)
-        self.changed.emit()
-
-    def _on_buff_loop(self, value):
-        self.buff.set_loop_ms(value)
+    def _on_toggle(self, checked):
+        ok_heal = self.manager.request_enable(MODULE_HEAL, checked)
+        if checked and not ok_heal:
+            # Heal kalibrasyonu eksik: ikisini birden kapalı tut (yarım açık kalmasın).
+            self.manager.request_enable(MODULE_BUFF, False)
+            self.header.set_checked_silently(False)
+        else:
+            self.manager.request_enable(MODULE_BUFF, checked)
         self.changed.emit()
 
     # ------------------------------------------------------------------ veri
@@ -221,6 +232,42 @@ class PriestTab(QWidget):
     def party_count_value(self):
         """None = otomatik, 0 = solo, 1-8 = sabit üye sayısı."""
         return self.party_count.currentData()
+
+    def _on_party_count_detected(self, count):
+        """Otomatik tarama / izleme yeni sayı buldu: listeyi SESSİZCE güncelle."""
+        index = self.party_count.findData(count)
+        if index >= 0 and index != self.party_count.currentIndex():
+            self.party_count.setCurrentIndex(index)   # takipçi + profil kaydı
+
+    def _scan_party(self):
+        tracker = getattr(self.heal, "party", None)
+        if tracker is None:
+            return
+        self.scan_button.setEnabled(False)
+        self.scan_button.setText("Taranıyor…")
+        run_async(tracker.scan_members, self._on_party_scanned)
+
+    def _on_party_scanned(self, count):
+        self.scan_button.setEnabled(True)
+        self.scan_button.setText("Partiyi tara")
+        if count is None:
+            QMessageBox.warning(
+                self, "Partiyi tara",
+                "Parti barı kalibre edilmemiş.@@Kalibrasyon sekmesinde parti "
+                "çerçevesini 2 üyenin üstüne koyup Kaydet'e bas (en az birinin "
+                "canı tam dolu olmalı).".replace("@@", chr(10) * 2))
+            return
+        if count == 0:
+            QMessageBox.warning(
+                self, "Partiyi tara",
+                "Hiç üye bulunamadı.@@Parti penceresi açık mı ve kalibrasyon "
+                "yerinde mi? Üye sayısı değiştirilmedi.".replace("@@", chr(10) * 2))
+            return
+        index = self.party_count.findData(count)
+        if index >= 0:
+            self.party_count.setCurrentIndex(index)   # sinyal: takipçi + kayıt
+        QMessageBox.information(self, "Partiyi tara",
+                                "Partide {} kişi bulundu.".format(count))
 
     def _on_party_count(self):
         self.partyCountChanged.emit(self.party_count_value())
@@ -248,13 +295,9 @@ class PriestTab(QWidget):
     def to_dict(self) -> dict:
         data = self._heal_config()
         data["party_count"] = self.party_count_value()
-        data["heal_enabled"] = self.heal_header.is_checked()
-        data["heal_hotkey"] = self.heal_header.hotkey_value()
-        data["heal_loop_ms"] = self.heal_header.loop_ms()
+        data["enabled"] = self.header.is_checked()
+        data["hotkey"] = self.header.hotkey_value()
         data["buffs"] = [row.values() for row in self.buff_rows]
-        data["buff_enabled"] = self.buff_header.is_checked()
-        data["buff_hotkey"] = self.buff_header.hotkey_value()
-        data["buff_loop_ms"] = self.buff_header.loop_ms()
         return data
 
     def from_dict(self, data):
@@ -303,32 +346,40 @@ class PriestTab(QWidget):
             row.set_values(buffs[i] if i < len(buffs) else None)
             row.blockSignals(False)
 
-        self.heal_header.set_hotkey(data.get("heal_hotkey", ""))
-        self.heal_header.set_loop_ms(data.get("heal_loop_ms", DEFAULT_LOOP_MS["heal"]))
-        self.heal.set_loop_ms(self.heal_header.loop_ms())
-        self.heal_header.set_checked_silently(bool(data.get("heal_enabled", False)))
-
-        self.buff_header.set_hotkey(data.get("buff_hotkey", ""))
-        self.buff_header.set_loop_ms(data.get("buff_loop_ms", DEFAULT_LOOP_MS["buff"]))
-        self.buff.set_loop_ms(self.buff_header.loop_ms())
-        self.buff_header.set_checked_silently(bool(data.get("buff_enabled", False)))
+        # Eski profiller: heal_/buff_ anahtarları ayrıydı; biri açıksa açık say.
+        if "enabled" in data:
+            enabled = bool(data.get("enabled"))
+        else:
+            enabled = bool(data.get("heal_enabled")) or bool(data.get("buff_enabled"))
+        hotkey = data.get("hotkey")
+        if hotkey is None:
+            hotkey = data.get("heal_hotkey") or data.get("buff_hotkey") or ""
+        self.header.set_hotkey(hotkey)
+        self.heal.set_loop_ms(int(data.get("heal_loop_ms", DEFAULT_LOOP_MS["heal"])))
+        self.buff.set_loop_ms(int(data.get("buff_loop_ms", DEFAULT_LOOP_MS["buff"])))
+        self.header.set_checked_silently(enabled)
 
         self.apply()
 
-    def pending_heal_enabled(self) -> bool:
-        return self.heal_header.is_checked()
+    def pending_enabled(self) -> bool:
+        return self.header.is_checked()
 
-    def pending_buff_enabled(self) -> bool:
-        return self.buff_header.is_checked()
+    # Eski çağrılar için (ana pencere iki modülü ayrı sorar).
+    pending_heal_enabled = pending_enabled
+    pending_buff_enabled = pending_enabled
 
     def set_state(self, module_id, state):
-        if module_id == MODULE_HEAL:
-            self.heal_header.set_state(state)
-        elif module_id == MODULE_BUFF:
-            self.buff_header.set_state(state)
+        """İki modülün durumu tek noktada: hata > çalışıyor > bekliyor > durdu."""
+        self._states[module_id] = state
+        for wanted in ("error", "running", "waiting", "stopped"):
+            if wanted in self._states.values():
+                self.header.set_state(wanted)
+                return
+        self.header.set_state(state)
 
-    def force_unchecked(self, module_id):
-        if module_id == MODULE_HEAL:
-            self.heal_header.set_checked_silently(False)
-        elif module_id == MODULE_BUFF:
-            self.buff_header.set_checked_silently(False)
+    def force_unchecked(self, module_id=None):
+        """Biri durdurulursa ikisi birden kapanır; anahtar yarım açık kalmaz."""
+        self.header.set_checked_silently(False)
+        for mid in (MODULE_HEAL, MODULE_BUFF):
+            if mid != module_id:
+                self.manager.request_enable(mid, False)

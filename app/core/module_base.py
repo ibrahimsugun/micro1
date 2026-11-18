@@ -9,12 +9,12 @@ import time
 
 from PyQt5.QtCore import QObject, pyqtSignal
 
-from . import vision
+from . import rpr_guide, vision
 from ..constants import (
     BEEP_ERROR,
-    CALIB_RPR,
+    CALIB_MP,
+    CALIB_RPR_REGIONS,
     MAX_MODULE_ERRORS,
-    RPR_BURNT_COLOR_BGR,
     RPR_TRIGGER_FRACTION,
     THREAD_JOIN_TIMEOUT,
 )
@@ -95,6 +95,9 @@ class ModuleContext:
         if img is None:
             return None
         if region.bar_geom is not None:
+            if region.name == CALIB_MP:
+                # MP: boş kısım gri + beyaz yazı -> dolu sütunlardan say.
+                return vision.bar_percent_by_lit(img, region.bar_geom)
             return vision.bar_percent_by_empty(img, region.bar_geom)
         return vision.bar_percent(img, region.ref_color, ratio_full=region.ratio_full)
 
@@ -118,19 +121,18 @@ class ModuleContext:
             return None
         return self.scanner.region(region.rect)
 
-    def rpr_ratio(self):
-        """Silah alanındaki YANIK renk oranı (0.0-1.0); kayıt yoksa None.
+    def rpr_region_ratio(self, name):
+        """Tek bir kılıç alanındaki YANIK renk oranı (0.0-1.0); kayıt yoksa None.
 
-        Renk tabanlıdır: kılıcın yönü, hangi elde olduğu ve animasyon fark
-        etmez. Referans SABİT yanık kırmızısıdır (RPR_BURNT_COLOR_BGR); kayıt
-        anındaki değişken/dalgalı renge bağlı değildir. Eski (şablonlu)
-        kayıtlarda None döner, şablon yoluna düşülür.
+        Renk tabanlıdır: kılıcın yönü/şekli fark etmez. Referans SABİT yanık
+        kırmızısıdır (RPR_BURNT_COLOR_BGR); yalnız tam yanık (doygun kırmızı)
+        yakalanır, arka plandan ve kayıt hatasından bağımsız.
         """
-        region = self.calibration.get(CALIB_RPR)
+        region = self.calibration.get(name)
         if not region.saved or not region.rect or not region.ref_color:
             return None
         return self._cached(
-            ("rpr", region.rect), lambda: self._measure_rpr(region)
+            ("rpr", name, region.rect), lambda: self._measure_rpr(region)
         )
 
     def _measure_rpr(self, region):
@@ -138,26 +140,57 @@ class ModuleContext:
         if img is None:
             return None
         # Kayıtlı ref_color DEĞİL, sabit yanık kırmızısı: yalnız tam yanık
-        # (doygun kırmızı) yakalanır, arka plandan ve kayıt hatasından bağımsız.
-        return vision.color_presence_ratio(img, RPR_BURNT_COLOR_BGR)
+        # (doygun kırmızı) yakalanır. Yalnız kılıç kılavuzunun şekli okunur.
+        return rpr_guide.burnt_ratio(img, region.name)
+
+    def rpr_measurements(self):
+        """Kayıtlı her kılıç alanı için (ad, oran, tetik_eşiği, tam_oran) listesi.
+
+        Attack modülü bu listeyi zaman içinde izleyip kararlılık (N sn kesintisiz
+        + sabit kırmızı) kuralını uygular. Oranı okunamayan/kayıtsız alan atlanır.
+        """
+        out = []
+        for name in CALIB_RPR_REGIONS:
+            region = self.calibration.get(name)
+            if not region.saved or not region.rect or not region.ref_color:
+                continue
+            ratio = self.rpr_region_ratio(name)
+            if ratio is None:
+                continue
+            full = max(0.002, region.ratio_full)
+            trigger = max(0.002, full * RPR_TRIGGER_FRACTION)
+            out.append((name, ratio, trigger, full))
+        return out
+
+    def rpr_ratio(self):
+        """Kayıtlı kılıç alanları içindeki EN YÜKSEK yanık oranı; yoksa None.
+
+        Yalnız BİLGİ amaçlıdır (durum panelinde "yanık %"), çekiç kararı değil.
+        """
+        best = None
+        for _name, ratio, _trigger, _full in self.rpr_measurements():
+            best = ratio if best is None else max(best, ratio)
+        return best
+
+    def rpr_reading(self):
+        """Panel için canlı değer: eşiğine EN YAKIN (oran/eşik en yüksek) kılıç
+        alanının (oran, eşik) çifti; kayıtlı alan yoksa (None, None)."""
+        best = None
+        for _name, ratio, trigger, _full in self.rpr_measurements():
+            if best is None or ratio / trigger > best[0] / best[1]:
+                best = (ratio, trigger)
+        return best or (None, None)
 
     def rpr_broken(self) -> bool:
-        """Silah(lar)dan en az biri yanık mı?"""
-        region = self.calibration.get(CALIB_RPR)
-        if not region.saved or not region.rect:
-            return False
-        ratio = self.rpr_ratio()
-        if ratio is not None:
-            trigger = max(0.002, region.ratio_full * RPR_TRIGGER_FRACTION)
-            return ratio >= trigger
-        # Geriye dönük: renk yerine şablon kaydedilmiş eski profiller.
-        template = region.template()
-        if template is None:
-            return False
-        matched, _score = vision.template_match(
-            self.scanner.region(region.rect), template
-        )
-        return matched
+        """Herhangi bir kılıç alanı ANLIK yanık mı (yalnız bilgi amaçlı).
+
+        Gerçek çekiç kararı attack_module'de kararlılık penceresiyle verilir;
+        bu metod durum panelinin anlık göstergesi içindir.
+        """
+        for _name, ratio, trigger, _full in self.rpr_measurements():
+            if ratio >= trigger:
+                return True
+        return False
 
 
 class ModuleBase(QObject):

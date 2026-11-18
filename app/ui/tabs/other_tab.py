@@ -17,7 +17,7 @@ from ...constants import DEFAULT_LOOP_MS, MODULE_CLICKER
 from ...modules.clicker_module import describe
 from ..theme import CARD_SPACING, GREEN, RED
 from ..widgets.card import Card, hint_label
-from ..widgets.common import HotkeyButton
+from ..widgets.common import AnimatedComboBox, HotkeyButton
 from ..widgets.module_header import ModuleHeader
 
 
@@ -107,7 +107,7 @@ class OtherTab(QWidget):
             "Adım listelerini isimlendirip saklar. Ayarlar dosyasına yalnızca "
             "Kaydet düğmesiyle yazılır."
         )
-        self.profile_combo = QComboBox(profile_box)
+        self.profile_combo = AnimatedComboBox(profile_box)
         self.profile_combo.setToolTip("Kayıtlı adım listeleri.")
         profile_box.add(self.profile_combo)
 

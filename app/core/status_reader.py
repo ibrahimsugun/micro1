@@ -34,6 +34,7 @@ class StatusReader(QObject):
         self._warned_resolution = False
         # Eski profiller için bar geometrisi çıkarma denemeleri (bölge -> kalan)
         self._geometry_left = {CALIB_HP: GEOMETRY_ATTEMPTS,
+                               CALIB_MP: GEOMETRY_ATTEMPTS,
                                CALIB_PARTY: GEOMETRY_ATTEMPTS}
         self._timer = QTimer(self)
         self._timer.setInterval(300)
@@ -79,7 +80,9 @@ class StatusReader(QObject):
             rect = (self.ctx.calibration.party_member_rect(0)
                     if name == CALIB_PARTY else region.rect)
             img = self.ctx.scanner.region(rect) if rect else None
-            geom = vision.detect_bar_geometry(img, region.ref_color) if img is not None else None
+            row_run = vision.MP_DETECT_ROW_RUN if name == CALIB_MP else None
+            geom = (vision.detect_bar_geometry(img, region.ref_color, row_run)
+                    if img is not None else None)
             if geom is not None:
                 self.ctx.calibration.set_bar_geometry(name, geom)
                 self._geometry_left.pop(name, None)
@@ -111,6 +114,7 @@ class StatusReader(QObject):
         target_on = (target_percent or 0.0) > TARGET_PRESENT_RATIO
 
         members = self.party.update()
+        rpr_ratio, rpr_trigger = self.ctx.rpr_reading()
         live.update(
             hp_percent=hp,
             hp_present=hp_present,
@@ -120,7 +124,8 @@ class StatusReader(QObject):
             target_percent=target_percent or 0.0,
             target_present=target_on,
             rpr_broken=self.read_rpr(),
-            rpr_ratio=self.ctx.rpr_ratio(),
+            rpr_ratio=rpr_ratio,
+            rpr_trigger=rpr_trigger,
             party=members,
             party_count=len(members),
             input_backend=self.ctx.input.backend,

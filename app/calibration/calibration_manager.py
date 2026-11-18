@@ -123,6 +123,15 @@ class CalibrationManager(QObject):
         self._regions = table
         self.changed.emit()
 
+    def set_skills_ok(self, name, ok):
+        """Skill bar kaydında, skiller okunabildi mi bilgisini günceller."""
+        region = self._regions.get(name)
+        if region is None or not region.saved:
+            return False
+        region.skills_ok = bool(ok)
+        self.changed.emit()
+        return True
+
     def set_bar_geometry(self, name, geom):
         """Bir bölgenin bar geometrisini yerinde günceller.
 

@@ -1,0 +1,1270 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knight Online Skill DB</title>
+<style>
+:root {
+  --bg: #0a0d13;
+  --surface: #111520;
+  --surface2: #171d2e;
+  --surface3: #1e2640;
+  --border: #252d3d;
+  --text: #e0e6f0;
+  --muted: #5a6a88;
+  --accent: #4d7cff;
+  --warrior: #e8622a;
+  --rogue: #2ab56a;
+  --mage: #9b59e8;
+  --priest: #d4b830;
+  --tag-fire: #c0392b;
+  --tag-ice: #2980b9;
+  --tag-lightning: #8e44ad;
+  --tag-attack: #e67e22;
+  --tag-heal: #27ae60;
+  --tag-buff: #2980b9;
+  --tag-debuff: #c0392b;
+  --tag-passive: #7f8c8d;
+  --tag-master: #f39c12;
+  --cd-red: #e84040;
+  --cd-orange: #e8882a;
+  --cd-green: #2ab56a;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #eef1f8;
+    --surface: #fff;
+    --surface2: #f0f3fb;
+    --surface3: #e4e9f8;
+    --border: #d0d8ea;
+    --text: #0d1526;
+    --muted: #6a7a9a;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:200;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:15px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.class-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.ctab{padding:5px 14px;border-radius:20px;border:1.5px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:12px;font-weight:700;transition:all .15s;white-space:nowrap}
+.ctab:hover{opacity:.85}
+.ctab.active{color:#fff;border-color:transparent}
+.ctab[data-c="warrior"].active{background:var(--warrior)}
+.ctab[data-c="rogue"].active{background:var(--rogue)}
+.ctab[data-c="mage"].active{background:var(--mage)}
+.ctab[data-c="priest"].active{background:var(--priest);color:#111}
+.search-wrap{margin-left:auto;display:flex;align-items:center;gap:6px}
+#search{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;padding:5px 10px;width:170px;outline:none;transition:border .15s}
+#search:focus{border-color:var(--accent)}
+#search::placeholder{color:var(--muted)}
+
+/* TREE TABS */
+.tree-nav{display:flex;gap:4px;flex-wrap:wrap;padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);overflow-x:auto}
+.ttab{padding:4px 12px;border-radius:14px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;font-weight:600;white-space:nowrap;transition:all .15s}
+.ttab.active{background:var(--surface3);color:var(--text);border-color:var(--accent)}
+
+/* MAIN */
+main{max-width:1200px;margin:0 auto;padding:16px}
+
+/* STATUS */
+#status{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+.spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* GRID */
+.skill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+
+/* CARD */
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:flex-start;transition:border .15s;cursor:default}
+.scard:hover{border-color:var(--accent)}
+.scard.hidden{display:none}
+
+.icon-wrap{flex-shrink:0;width:48px;height:48px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px}
+.icon-wrap img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated}
+
+.card-body{flex:1;min-width:0}
+.card-name{font-size:13px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-desc{font-size:11px;color:var(--muted);margin-bottom:6px;line-height:1.4}
+
+.card-stats{display:flex;flex-wrap:wrap;gap:4px}
+.stat-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:var(--surface2);border:1px solid var(--border)}
+.stat-pill .label{color:var(--muted)}
+.stat-pill .val{color:var(--text)}
+.cd-red .val{color:var(--cd-red)}
+.cd-orange .val{color:var(--cd-orange)}
+.cd-green .val{color:var(--cd-green)}
+.cd-none .val{color:var(--muted)}
+
+.type-tag{display:inline-block;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-bottom:4px}
+.tag-passive{background:rgba(127,140,141,.15);color:#95a5a6}
+.tag-active{background:rgba(52,152,219,.12);color:#5dade2}
+.tag-fire{background:rgba(192,57,43,.15);color:#e74c3c}
+.tag-ice{background:rgba(41,128,185,.15);color:#3498db}
+.tag-lightning{background:rgba(142,68,173,.15);color:#9b59b6}
+.tag-heal{background:rgba(39,174,96,.15);color:#2ecc71}
+.tag-buff{background:rgba(41,128,185,.12);color:#5dade2}
+.tag-debuff{background:rgba(192,57,43,.12);color:#e74c3c}
+
+.pts-badge{font-size:10px;color:var(--muted);display:block;margin-top:2px}
+
+/* TABLE fallback */
+.skill-table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:10px;overflow:hidden;border:1px solid var(--border);font-size:12px}
+.skill-table th{background:var(--surface2);padding:8px 10px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.skill-table td{padding:7px 10px;border-top:1px solid var(--border);vertical-align:middle}
+.skill-table tr:hover td{background:var(--surface2)}
+.skill-table tr.hidden{display:none}
+
+.sn{font-weight:700}
+.sd{color:var(--muted);font-size:11px;margin-top:1px}
+.th-icon{width:40px}
+.td-icon{width:40px}
+.td-icon img,.td-icon span{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:var(--surface2);border:1px solid var(--border);font-size:18px;overflow:hidden;object-fit:contain;image-rendering:pixelated}
+.cd-val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* SECTION header */
+.tree-section{margin-bottom:20px}
+.section-hdr{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.section-label{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);padding:3px 10px;background:var(--surface2);border-radius:20px;border:1px solid var(--border)}
+.section-count{font-size:11px;color:var(--muted)}
+
+.no-results{text-align:center;padding:40px;color:var(--muted)}
+.view-toggle{margin-left:auto;display:flex;gap:4px}
+.vtbtn{padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;transition:all .15s}
+.vtbtn.active{background:var(--surface3);color:var(--text);border-color:var(--accent)}
+.csv-btn{padding:4px 11px;border-radius:6px;border:1px solid #2a7a4a;background:rgba(42,122,74,.15);color:#2ab56a;cursor:pointer;font-size:11px;font-weight:700;transition:all .15s;white-space:nowrap}
+.csv-btn:hover{background:rgba(42,122,74,.3)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚔️ KO Skill DB</div>
+  <div class="class-tabs">
+    <button class="ctab active" data-c="warrior">Warrior</button>
+    <button class="ctab" data-c="rogue">Rogue</button>
+    <button class="ctab" data-c="mage">Mage</button>
+    <button class="ctab" data-c="priest">Priest</button>
+  </div>
+  <div class="search-wrap">
+    <input id="search" type="text" placeholder="Skill ara…">
+    <button class="csv-btn" id="csvBtn" title="Görünen skilleri CSV olarak indir">⬇ CSV</button>
+    <div class="view-toggle">
+      <button class="vtbtn active" id="vgrid" title="Grid">⊞</button>
+      <button class="vtbtn" id="vtable" title="Tablo">≡</button>
+    </div>
+  </div>
+</header>
+
+<div class="tree-nav" id="treeNav"></div>
+<main id="main"><div id="status"><span class="spinner"></span>Yükleniyor…</div></main>
+
+<script>
+/* ── FULL SKILL DATA (kaynak: ucuzagb.com game client 2627) ── */
+const SKILLS = {
+warrior: [
+  /* Basic */
+  {tree:'Basic',n:'Stroke',         d:'%70 hasar',                                       lv:1,  pts:null,mp:2,    cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Sprint',         d:'Hızı geçici artırır',                              lv:1,  pts:null,mp:5,    cd:6,    ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Whipping',       d:'Hızı geçici artırır',                              lv:1,  pts:null,mp:5,    cd:30,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Determination',  d:'30s fiziksel hasar +%30',                          lv:1,  pts:null,mp:5,    cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Belief',         d:'30s büyü hasarı +%30',                             lv:1,  pts:null,mp:5,    cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Slash',          d:'%120 hasar',                                       lv:3,  pts:null,mp:4,    cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Crash',          d:'İsabet şansı 1.5× artar',                         lv:5,  pts:null,mp:4,    cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Defense',        d:'Savunmayı geçici artırır',                         lv:7,  pts:null,mp:4,    cd:10,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Piercing',       d:'%120 hasar + 50 ek hasar',                        lv:9,  pts:null,mp:8,    cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Anger Explosion',d:'Öfke doluyken AoE hasar',                         lv:50, pts:null,mp:0,    cd:30,   ct:0,   type:'active',  tag:'atk'},
+  /* Attack */
+  {tree:'Attack',n:'Hash',          d:'+30 savunma yok sayan hasar',                     lv:null,pts:0,  mp:10,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Hoodwink',      d:'%150 hasar',                                      lv:null,pts:5,  mp:30,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Shear',         d:'+50 savunma yok sayan hasar',                     lv:null,pts:10, mp:20,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Pierce',        d:'%100 kaçırmasız hasar',                           lv:null,pts:15, mp:60,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Leg Cutting',   d:'Düşmanı yavaşlatır',                              lv:null,pts:20, mp:84,  cd:5.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Carving',       d:'%200 hasar',                                      lv:null,pts:25, mp:90,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Sever',         d:'+100 savunma yok sayan hasar',                    lv:null,pts:30, mp:40,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Prick',         d:'%150 kaçırmasız hasar',                           lv:null,pts:35, mp:120, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Multiple Shock',d:'%150 hasar + 50 ek hasar',                       lv:null,pts:40, mp:60,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Cleave',        d:'%250 hasar',                                      lv:null,pts:45, mp:150, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Mangling',      d:'+150 savunma yok sayan hasar',                    lv:null,pts:50, mp:60,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Thrust',        d:'%200 kaçırmasız hasar',                           lv:null,pts:55, mp:200, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Sword Aura',    d:'%250 kaçırmasız + 100 ek hasar',                 lv:null,pts:57, mp:250, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Sword Dancing', d:'%250 kaçırmasız + 150 ek hasar',                 lv:null,pts:60, mp:300, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Howling Sword', d:'%300 kaçırmasız + 200 ek hasar',                 lv:null,pts:70, mp:400, cd:0.8,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Blooding',      d:'%200 + 1000 hasar/20s bleeding',                 lv:null,pts:75, mp:350, cd:21,   ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack',n:'Hell Blade',    d:'%300 kaçırmasız + 350 ek hasar',                 lv:null,pts:80, mp:400, cd:0.8,  ct:0,   type:'active',  tag:'atk'},
+  /* Defense */
+  {tree:'Defense',n:'Hinder',       d:'[Pasif] Savunma +%10 (kalkan ile artı)',         lv:null,pts:5,  mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Resist',       d:'[Pasif] Tüm direniş +30',                        lv:null,pts:10, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Arrest',       d:'[Pasif] Savunma +%15 (kalkan ile artı)',         lv:null,pts:15, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Endure',       d:'[Pasif] Tüm direniş +60',                        lv:null,pts:20, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Binding',      d:'Canavarı kendine saldırtır',                      lv:null,pts:30, mp:30,  cd:6.5,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Defense',n:'Bulwark',      d:'[Pasif] Savunma +%20 (kalkan ile artı)',         lv:null,pts:35, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Immunity',     d:'[Pasif] Tüm direniş +90',                        lv:null,pts:40, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Provoke',      d:'Alan içi canavarları üzerine çeker',              lv:null,pts:45, mp:60,  cd:300,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Defense',n:'Descent',      d:'Parti üyesine ışınlanır',                         lv:null,pts:50, mp:50,  cd:9.1,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Defense',n:'Evading',      d:'[Pasif] Savunma +%25 (kalkan ile artı)',         lv:null,pts:55, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Sacrifice',    d:'10000 HP harcayarak parti üyesine 10000 HP verir',lv:null,pts:60,mp:180, cd:60,   ct:0,   type:'active',  tag:'heal'},
+  {tree:'Defense',n:'Iron Skin',    d:'[Pasif] Savunma +%30 (kalkan ile artı)',         lv:null,pts:70, mp:0,   cd:10.1, ct:0,   type:'passive', tag:'passive'},
+  {tree:'Defense',n:'Wall Of Iron', d:'10s savunma ×3, hız −%50',                       lv:null,pts:75, mp:250, cd:20,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Defense',n:'Iron Body',    d:'[Pasif] Savunma +%40 (kalkan ile artı)',         lv:null,pts:80, mp:0,   cd:10.1, ct:0,   type:'passive', tag:'passive'},
+  /* Passion */
+  {tree:'Passion',n:'Gain',         d:'STR +15',                                         lv:null,pts:5,  mp:10,  cd:9.1,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Wink',         d:'%150 hasar',                                      lv:null,pts:8,  mp:45,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Rise',         d:'HP +10',                                          lv:null,pts:10, mp:50,  cd:4.5,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Pain Killer',  d:'%100 hasar',                                      lv:null,pts:15, mp:60,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Cutting',      d:'%100 kaçırmasız hasar',                           lv:null,pts:18, mp:90,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Outrage',      d:'10s hasar MP\'den karşılanır',                    lv:null,pts:20, mp:60,  cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Blade Of Hate',d:'Uzaktan kılıç saldırısı',                         lv:null,pts:25, mp:100, cd:11.2, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Shock',        d:'Savunma yok sayan saldırı',                       lv:null,pts:28, mp:135, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Restoration',  d:'HP rejenerasyonu geçici hızlanır',                lv:null,pts:30, mp:105, cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Blaze Killer', d:'200 HP → 400 MP dönüşümü',                       lv:null,pts:30, mp:0,   cd:6.5,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Wind',         d:'+100 savunma yok sayan ek hasar',                 lv:null,pts:33, mp:60,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Blade Of Heaven',d:'Uzaktan kılıç saldırısı (güçlü)',              lv:null,pts:35, mp:300, cd:11.2, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Rage',         d:'%150 kaçırmasız hasar',                           lv:null,pts:38, mp:180, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Return To Life',d:'500 MP → 250 HP dönüşümü',                      lv:null,pts:40, mp:500, cd:5.1,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Blaze',        d:'%150 + 50 ek hasar',                             lv:null,pts:43, mp:90,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Regeneration', d:'HP rejenerasyonu hızlanır (gelişmiş)',            lv:null,pts:50, mp:210, cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Hate',         d:'+150 savunma yok sayan ek hasar',                 lv:null,pts:53, mp:90,  cd:3.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Frenzy',       d:'20s hasar MP\'den karşılanır',                    lv:null,pts:55, mp:150, cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Killer',       d:'%200 kaçırmasız hasar',                           lv:null,pts:58, mp:300, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Echo',         d:'%200 kaçırmasız + 100 ek hasar',                 lv:null,pts:60, mp:375, cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Blade Of Hell',d:'Yakında %250 AoE hasar',                         lv:null,pts:60, mp:400, cd:11.2, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Berserker',    d:'20s saldırı +%20, savunma −300',                 lv:null,pts:70, mp:250, cd:10.1, ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Berserk Echo', d:'Yakında %300 AoE hasar',                         lv:null,pts:75, mp:500, cd:11.2, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Passion',n:'Hp Booster',   d:'Oturur gibi HP yeniler',                         lv:null,pts:80, mp:200, cd:40,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Battle Cry',   d:'Parti STR dışı stat +15',                        lv:null,pts:83, mp:1000,cd:0,    ct:1,   type:'active',  tag:'buff'},
+  {tree:'Passion',n:'Cry Echo',     d:'%300 kaçırmasız + 200 ek (Battle Cry ile)',       lv:null,pts:83, mp:500, cd:0.8,  ct:0,   type:'active',  tag:'atk'},
+  /* Master */
+  {tree:'Master',n:'Boldness',      d:'[Pasif] HP<%30 iken savunma +%20',               lv:null,pts:0,  mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Scream',        d:'%250 kaçırmasız + 150 ek, geçici dondurur',      lv:null,pts:2,  mp:300, cd:10.1, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Master',n:'Absoluteness',  d:'[Pasif] Tüm saldırı hasarı −%10',               lv:null,pts:5,  mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Matchless',     d:'[Pasif] Alınan tüm hasar −%15',                  lv:null,pts:10, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Exceed Break',  d:'%200 kaçırmasız, item durabilite −1000 şansı',   lv:null,pts:15, mp:400, cd:60,   ct:0,   type:'active',  tag:'atk'},
+  {tree:'Master',n:'Shock Stun',    d:'%200 hasar + 3s sersemletme',                    lv:null,pts:20, mp:250, cd:30,   ct:0,   type:'active',  tag:'atk'},
+  {tree:'Master',n:'Inevitable Muderus',d:'10s menzil +1m',                             lv:null,pts:23, mp:500, cd:13,   ct:0,   type:'active',  tag:'buff'},
+],
+rogue: [
+  /* Basic */
+  {tree:'Basic',n:'Stroke',         d:'%70 hasar',                                       lv:1,  pts:null,mp:2,   cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Sprint',         d:'Hızı geçici artırır',                              lv:1,  pts:null,mp:5,   cd:6,    ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Whipping',       d:'Hızı geçici artırır',                              lv:1,  pts:null,mp:5,   cd:30,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Determination',  d:'30s fiziksel hasar +%30',                          lv:1,  pts:null,mp:5,   cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Belief',         d:'30s büyü hasarı +%30',                             lv:1,  pts:null,mp:5,   cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Archery',        d:'Ok ile saldırı',                                   lv:3,  pts:null,mp:0,   cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Stab',           d:'Hançerle %150 hasar',                              lv:5,  pts:null,mp:5,   cd:5.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Stab2',          d:'Hançerle %150 + 50 ek kaçırmasız',               lv:7,  pts:null,mp:5,   cd:5.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Archery2',       d:'%120 ok hasarı',                                   lv:9,  pts:null,mp:7,   cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Swift',          d:'Parti üyesinin hızını artırır',                    lv:10, pts:null,mp:15,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Strength Of Wolf',d:'Parti saldırı gücünü artırır',                   lv:30, pts:null,mp:30,  cd:0,    ct:1.7, type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Anger Explosion',d:'Öfke doluyken AoE hasar',                         lv:50, pts:null,mp:0,   cd:30,   ct:0,   type:'active',  tag:'atk'},
+  /* Archery */
+  {tree:'Archery',n:'Through Shot',  d:'%150 hasar',                                     lv:null,pts:0,  mp:15,  cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Fire Arrow',    d:'Alev oku',                                        lv:null,pts:5,  mp:10,  cd:3.2,  ct:1.3, type:'active',  tag:'fire'},
+  {tree:'Archery',n:'Poison Arrow',  d:'Zehir oku',                                       lv:null,pts:10, mp:10,  cd:3.2,  ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Multiple Shot', d:'3 ok birden',                                     lv:null,pts:15, mp:40,  cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Guided Arrow',  d:'%100 isabetli ok',                               lv:null,pts:20, mp:40,  cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Perfect Shot',  d:'%200 hasar',                                     lv:null,pts:25, mp:70,  cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Fire Shot',     d:'Ek alev hasarlı ok',                              lv:null,pts:30, mp:30,  cd:4.2,  ct:1.3, type:'active',  tag:'fire'},
+  {tree:'Archery',n:'Poison Shot',   d:'Ek zehir hasarlı ok',                             lv:null,pts:35, mp:30,  cd:4.2,  ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Arc Shot',      d:'%250 hasar',                                     lv:null,pts:40, mp:100, cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Explosive Shot',d:'En güçlü alev oku',                              lv:null,pts:45, mp:50,  cd:4.2,  ct:1.3, type:'active',  tag:'fire'},
+  {tree:'Archery',n:'Viper',         d:'En güçlü zehir oku',                              lv:null,pts:50, mp:50,  cd:4.2,  ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Counter Strike',d:'Kritik ok, %100 isabet',                         lv:null,pts:52, mp:150, cd:60,   ct:1,   type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Arrow Shower',  d:'5 ok birden',                                    lv:null,pts:55, mp:150, cd:0,    ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Shadow Shot',   d:'%100 isabet %200 hasar',                         lv:null,pts:57, mp:200, cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Shadow Hunter', d:'%100 isabet %300 hasar',                         lv:null,pts:60, mp:300, cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Ice Shot',      d:'%300 hasar + yavaşlatma şansı',                 lv:null,pts:62, mp:200, cd:6,    ct:1.3, type:'active',  tag:'ice'},
+  {tree:'Archery',n:'Lighting Shot', d:'%300 hasar + 3s sersemletme',                   lv:null,pts:66, mp:200, cd:6,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Dark Pursuer',  d:'%100 isabet %350 hasar',                         lv:null,pts:70, mp:350, cd:0,    ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Blow Arrow',    d:'Hareket halinde ok ile %200 hasar',              lv:null,pts:72, mp:200, cd:0,    ct:0,   type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Blinding Strafe',d:'%400 hasar + körlük (PvP)',                    lv:null,pts:75, mp:300, cd:60,   ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Archery',n:'Power Shot',    d:'Yüksek hasar oku',                               lv:null,pts:80, mp:400, cd:60,   ct:1.3, type:'active',  tag:'atk'},
+  /* Assassinate */
+  {tree:'Assassinate',n:'Jab',           d:'Savunma yok sayan saldırı',                 lv:null,pts:0,  mp:10,  cd:5.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Blood Drain',   d:'Düşman HP\'inin %5\'ini emer',              lv:null,pts:10, mp:20,  cd:60,   ct:1.6, type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Pierce',        d:'%200 hasar',                                lv:null,pts:15, mp:20,  cd:10.2, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Shock',         d:'Savunma yok sayan saldırı (güçlü)',         lv:null,pts:20, mp:20,  cd:5.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Illusion',      d:'Düşman isabet şansını düşürür',             lv:null,pts:30, mp:30,  cd:10.2, ct:1.6, type:'active',  tag:'debuff'},
+  {tree:'Assassinate',n:'Thrust',        d:'%400 hasar',                                lv:null,pts:35, mp:50,  cd:10.2, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Cut',           d:'Savunma yok sayan saldırı (en güçlü)',      lv:null,pts:40, mp:50,  cd:5.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Stealth',       d:'80s görünmezlik',                            lv:null,pts:45, mp:270, cd:9,    ct:3,   type:'active',  tag:'buff'},
+  {tree:'Assassinate',n:'Vampiric Touch',d:'HP\'in %10\'unu emer',                      lv:null,pts:50, mp:50,  cd:60,   ct:1.6, type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Spike',         d:'%600 hasar',                                lv:null,pts:55, mp:100, cd:11.2, ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Throwing Knife',d:'%300 hasar, 20m mesafeye bıçak',           lv:null,pts:63, mp:350, cd:10,   ct:1.3, type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Bloody Beast',  d:'Savunma yok sayan saldırı (en üst)',        lv:null,pts:70, mp:100, cd:5.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Blinding',      d:'%500 hasar + 2s körlük (PvP)',              lv:null,pts:72, mp:200, cd:60,   ct:0,   type:'active',  tag:'atk'},
+  {tree:'Assassinate',n:'Beast Hiding',  d:'%300 hasar + 3s görünmezlik (PvP)',         lv:null,pts:75, mp:250, cd:40,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Assassinate',n:'Critical Point',d:'Kritik saldırı (PvP)',                      lv:null,pts:80, mp:200, cd:60,   ct:0,   type:'active',  tag:'atk'},
+  /* Search */
+  {tree:'Search',n:'Hide',           d:'40s görünmezlik (hareketsiz)',                   lv:null,pts:0,  mp:40,  cd:5.5,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Search',n:'Minor Healing',  d:'60 HP iyileştirir',                              lv:null,pts:5,  mp:100, cd:0.1,  ct:0,   type:'active',  tag:'heal'},
+  {tree:'Search',n:'Evade',          d:'Savunma +200',                                   lv:null,pts:10, mp:40,  cd:30,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Search',n:"Cat's Eyes",     d:'50s görünmez düşmanı görür',                    lv:null,pts:15, mp:60,  cd:4,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Search',n:'Light Feet',     d:'Hızı geçici +2 artırır',                        lv:null,pts:25, mp:40,  cd:10.2, ct:0,   type:'active',  tag:'buff'},
+  {tree:'Search',n:'Safety',         d:'Savunma +400',                                   lv:null,pts:30, mp:80,  cd:30,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Search',n:'Lupine Eyes',    d:'50s parti ile görünmez düşmanı görür',           lv:null,pts:35, mp:200, cd:9,    ct:2,   type:'active',  tag:'buff'},
+  {tree:'Search',n:'Cure Curse',     d:'Direnç büyülerini temizler',                     lv:null,pts:36, mp:80,  cd:1.2,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Search',n:'Cure Disease',   d:'HP azaltan büyüleri temizler',                   lv:null,pts:48, mp:80,  cd:1.2,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Search',n:'Scaled Skin',    d:'Savunma +800',                                   lv:null,pts:60, mp:160, cd:30,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Search',n:'Wild Advent',    d:'Belirli mesafedeki düşmana ışınlanır',           lv:null,pts:70, mp:130, cd:120,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Search',n:'Concentration',  d:'15s saldırı kaçırmaz',                           lv:null,pts:75, mp:200, cd:40,   ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Search',n:'Smoke Screen',   d:'Alana duman, düşmanları körleştirir (PvP)',      lv:null,pts:80, mp:250, cd:180,  ct:1.5, type:'active',  tag:'debuff'},
+  /* Master */
+  {tree:'Master',n:'Valor',           d:'[Pasif] HP<%30 iken tüm direniş +50',          lv:null,pts:0,  mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Magic Shield',    d:'Tüm direnişi geçici artırır',                   lv:null,pts:2,  mp:200, cd:60,   ct:1,   type:'active',  tag:'buff'},
+  {tree:'Master',n:'Absoluteness',    d:'[Pasif] Tüm saldırı hasarı −%10',             lv:null,pts:5,  mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Matchless',       d:'[Pasif] Alınan tüm hasar −%15',                lv:null,pts:10, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Source Marking',  d:'Görünmez olamaz markası (PvP)',                 lv:null,pts:15, mp:200, cd:120,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Master',n:'Weapon Cancelation',d:'Silah iptal etme şansı (PvP)',               lv:null,pts:20, mp:250, cd:60,   ct:0.7, type:'active',  tag:'debuff'},
+  {tree:'Master',n:'Eskrima',         d:'Kanama + hançer/yay savunma −%10',             lv:null,pts:23, mp:300, cd:50,   ct:0,   type:'active',  tag:'atk'},
+],
+mage: [
+  /* Basic */
+  {tree:'Basic',n:'Stroke',          d:'%70 hasar',                                       lv:1,  pts:null,mp:2,   cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Flash',           d:'Sihirli şok saldırısı',                          lv:1,  pts:null,mp:4,   cd:4.3,  ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Whipping',        d:'Hızı geçici artırır',                             lv:1,  pts:null,mp:5,   cd:30,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Determination',   d:'30s fiziksel hasar +%30',                         lv:1,  pts:null,mp:5,   cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Belief',          d:'30s büyü hasarı +%30',                            lv:1,  pts:null,mp:5,   cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Shiver',          d:'Belirli süre aralıklı saldırı',                  lv:3,  pts:null,mp:5,   cd:4.3,  ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Summon Friend',   d:'Parti üyesini yanına çeker',                     lv:4,  pts:null,mp:5,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Flame',           d:'Sihirli şok saldırısı (güçlü)',                  lv:5,  pts:null,mp:5,   cd:4.3,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Basic',n:'Cold Wave',       d:'Yavaşlatan buz saldırısı',                       lv:7,  pts:null,mp:7,   cd:4.3,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Basic',n:'Spark',           d:'Büyü etkisizleştiren şimşek saldırısı',          lv:9,  pts:null,mp:15,  cd:4.3,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Basic',n:'Magic Blade',     d:'%90 hasar',                                      lv:9,  pts:null,mp:10,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Basic',n:'Gate',            d:'Ölüm noktasına ışınlanır',                       lv:15, pts:null,mp:30,  cd:10,   ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Escape',          d:'Tüm partiyi ışınlar',                            lv:35, pts:null,mp:400, cd:60,   ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Basic',n:'Anger Explosion', d:'Öfke doluyken AoE hasar',                        lv:50, pts:null,mp:0,   cd:30,   ct:0,   type:'active',  tag:'atk'},
+  /* Fire */
+  {tree:'Fire',n:'Burn',           d:'Kaçırmasız alev saldırısı',                        lv:null,pts:3,  mp:20,  cd:0,    ct:1,   type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Resist Fire',    d:'Alev direnişi +20',                                lv:null,pts:6,  mp:15,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Fire',n:'Blaze',          d:'Belirli süre alev hasarı',                         lv:null,pts:9,  mp:30,  cd:5.3,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Ball',      d:'Uzaktan ateş topu',                                lv:null,pts:15, mp:50,  cd:4.3,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Ignition',       d:'Alev + ek hasar/süre',                             lv:null,pts:18, mp:60,  cd:0,    ct:1,   type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Endure Fire',    d:'Alev direnişi +50',                                lv:null,pts:24, mp:50,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Fire',n:'Fire Spear',     d:'Uzaktan ateş mızrağı',                             lv:null,pts:27, mp:80,  cd:4.3,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Burst',     d:'Patlayıcı alev patlaması',                         lv:null,pts:33, mp:150, cd:1,    ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Blast',     d:'Uzaktan alev patlaması',                           lv:null,pts:35, mp:150, cd:4.3,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Hell Fire',      d:'Belirli süre cehennem alevi',                      lv:null,pts:39, mp:150, cd:4.3,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Blade',     d:'Ek alev hasarlı değnek saldırısı',                 lv:null,pts:42, mp:100, cd:0,    ct:0,   type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Specter Of Fire',d:'Kaçırmasız alev büyüsü',                           lv:null,pts:43, mp:75,  cd:0,    ct:1,   type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Inferno',        d:'Belirli alana cehennem ateşi, 15.3s CD',           lv:null,pts:45, mp:200, cd:15.3, ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Immunity Fire',  d:'Alev direnişi +80',                                lv:null,pts:48, mp:80,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Fire',n:'Pillar Of Fire', d:'Büyük alev sütunu',                                lv:null,pts:51, mp:160, cd:5.3,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Thorn',     d:'Alev hasarı + HP emme (PvP)',                      lv:null,pts:54, mp:220, cd:6,    ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Manes Of Fire',  d:'Kaçırmasız alev büyüsü (güçlü)',                  lv:null,pts:56, mp:95,  cd:0,    ct:1,   type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Impact',    d:'Güçlü alev + kısa süreli dot, 20.3s CD',          lv:null,pts:57, mp:220, cd:20.3, ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Supernova',      d:'Patlayan süpernova, 15.3s CD',                     lv:null,pts:60, mp:400, cd:15.3, ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Incineration',   d:'Alev meteor, 21.3s CD',                            lv:null,pts:70, mp:390, cd:21.3, ct:1.1, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Meteor Fall',    d:'Alan alev meteor yağmuru, 18.3s CD',               lv:null,pts:70, mp:600, cd:18.3, ct:1.3, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Staff',     d:'Ek alev hasarlı değnek (güçlü)',                   lv:null,pts:72, mp:300, cd:0,    ct:0,   type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Fire Armor',     d:'Saldırıya alev reflex + dot, 120s CD',             lv:null,pts:75, mp:250, cd:120,  ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Vampiric Fire',  d:'Alev + HP emme ateş topu (PvP), 60s CD',          lv:null,pts:80, mp:350, cd:60,   ct:1.5, type:'active',  tag:'fire'},
+  {tree:'Fire',n:'Igzination',     d:'Alev meteor (alternatif), 15s CD',                 lv:null,pts:80, mp:390, cd:15,   ct:1.1, type:'active',  tag:'fire'},
+  /* Ice */
+  {tree:'Ice',n:'Freeze',          d:'Kaçırmasız buz saldırısı',                         lv:null,pts:3,  mp:20,  cd:0,    ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Resist Cold',     d:'Buz direnişi +20',                                 lv:null,pts:6,  mp:15,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Ice',n:'Chill',           d:'Buz dot + yavaşlatma şansı',                       lv:null,pts:9,  mp:30,  cd:5.3,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Frozen Armor',    d:'Savunmayı artırır',                                lv:null,pts:12, mp:40,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Ice',n:'Ice Arrow',       d:'Uzaktan buz oku + yavaşlatma',                     lv:null,pts:15, mp:50,  cd:4.3,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Solid',           d:'Uzaktan buz + yavaşlatma',                         lv:null,pts:18, mp:60,  cd:0,    ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Endure Cold',     d:'Buz direnişi +50',                                 lv:null,pts:24, mp:50,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Ice',n:'Ice Orb',         d:'Uzaktan buz küresi + yavaşlatma',                  lv:null,pts:27, mp:80,  cd:4.3,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Frozen Shell',    d:'Savunmayı artırır (güçlü)',                        lv:null,pts:30, mp:80,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Ice',n:'Ice Burst',       d:'Patlayan buz küresi',                              lv:null,pts:33, mp:150, cd:1,    ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Ice Blast',       d:'Uzaktan buz patlaması',                            lv:null,pts:35, mp:150, cd:4.3,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Frostbite',       d:'Buz hasarı + yavaşlatma',                          lv:null,pts:39, mp:150, cd:4.3,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Frozen Blade',    d:'Ek buz hasarlı değnek saldırısı',                  lv:null,pts:42, mp:100, cd:0,    ct:0,   type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Specter Of Ice',  d:'Kaçırmasız buz büyüsü',                            lv:null,pts:43, mp:75,  cd:0,    ct:1,   type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Blizzard',        d:'Alan blizzard + yavaşlatma, 15.3s CD',             lv:null,pts:45, mp:200, cd:15.3, ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Immunity Cold',   d:'Buz direnişi +80',                                 lv:null,pts:48, mp:80,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Ice',n:'Ice Comet',       d:'Buz kuyrukluyıldız',                               lv:null,pts:51, mp:160, cd:5.3,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Ice Barrier',     d:'Savunmayı artırır (en güçlü)',                     lv:null,pts:54, mp:120, cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Ice',n:'Manes Of Ice',    d:'Kaçırmasız buz büyüsü (güçlü)',                   lv:null,pts:56, mp:95,  cd:0,    ct:1,   type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Ice Impact',      d:'Güçlü buz + kısa süreli dot, 20.3s CD',           lv:null,pts:57, mp:220, cd:20.3, ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Frost Nova',      d:'Alan buz patlaması + yavaşlatma, 15.3s CD',        lv:null,pts:60, mp:400, cd:15.3, ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Prismatic',       d:'Dondurulmuş meteor, 21.3s CD',                     lv:null,pts:70, mp:390, cd:21.3, ct:1.1, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Ice Storm',       d:'Alan buz meteor fırtınası, 18.3s CD',              lv:null,pts:70, mp:600, cd:18.3, ct:1.3, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Ice Staff',       d:'Güçlü buz değnek saldırısı + yavaşlatma',          lv:null,pts:72, mp:300, cd:0,    ct:0,   type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Ice Armor',       d:'Saldırıya buz reflex + yavaşlatma, 120s CD',       lv:null,pts:75, mp:250, cd:120,  ct:1.5, type:'active',  tag:'ice'},
+  {tree:'Ice',n:'Freezing Distance',d:'Anlık dondurma (HP düşük iken etkili, PvP) 60s', lv:null,pts:80, mp:350, cd:60,   ct:1.5, type:'active',  tag:'ice'},
+  /* Lightning */
+  {tree:'Lightning',n:'Charge',           d:'Kaçırmasız şimşek saldırısı',              lv:null,pts:3,  mp:20,  cd:0,    ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Resist Lightning', d:'Şimşek direnişi +20',                      lv:null,pts:6,  mp:15,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Lightning',n:'Counter Spell',    d:'Şimşek + büyü etkisizleştirme',            lv:null,pts:9,  mp:30,  cd:5.3,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Lightning',        d:'Uzaktan şimşek + büyü etkisizleştirme',    lv:null,pts:15, mp:50,  cd:4.3,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Static Hemisphere',d:'Düşmanın etrafına şimşek küresi',          lv:null,pts:18, mp:60,  cd:0,    ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Endure Lightning', d:'Şimşek direnişi +50',                      lv:null,pts:24, mp:50,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Lightning',n:'Thunder',          d:'Uzaktan şimşek saldırısı',                 lv:null,pts:27, mp:80,  cd:4.3,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Thunder Burst',    d:'Patlayan şimşek küresi',                   lv:null,pts:33, mp:150, cd:1,    ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Thunder Blast',    d:'Uzaktan gök gürültüsü patlaması',          lv:null,pts:35, mp:150, cd:4.3,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Discharge',        d:'Belirli süre şimşek + büyü etkisizleştirme',lv:null,pts:39,mp:150,cd:4.3,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Charged Blade',    d:'Ek şimşek hasarlı değnek saldırısı',       lv:null,pts:42, mp:100, cd:0,    ct:0,   type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Specter Of Thunder',d:'Kaçırmasız şimşek büyüsü',               lv:null,pts:43, mp:75,  cd:0,    ct:1,   type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Thundercloud',     d:'Gök gürültüsü bulutu çağırır, 15.3s CD',  lv:null,pts:45, mp:200, cd:15.3, ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Immunity Lightning',d:'Şimşek direnişi +80',                     lv:null,pts:48, mp:80,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Lightning',n:'Static Orb',       d:'Şimşek küresi fırlatır',                   lv:null,pts:51, mp:160, cd:5.3,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Static Thorn',     d:'Şimşek hasarı + HP emme (PvP)',            lv:null,pts:54, mp:220, cd:6,    ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Manes Of Thunder', d:'Kaçırmasız şimşek büyüsü (güçlü)',        lv:null,pts:56, mp:95,  cd:0,    ct:1,   type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Thunder Impact',   d:'Güçlü elektrik + kısa süreli dot, 20.3s CD',lv:null,pts:57,mp:220,cd:20.3, ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Static Nova',      d:'Büyük şimşek patlaması, 15.3s CD',         lv:null,pts:60, mp:400, cd:15.3, ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Light Shock',      d:'Işık şokuyla geçici körlük (PvP), 180s CD',lv:null,pts:62, mp:400, cd:180,  ct:1.5, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Stun Cloud',       d:'Elektrik yüklü meteor, 21.3s CD',          lv:null,pts:70, mp:390, cd:21.3, ct:1.1, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Chain Lightning',  d:'Alan şimşek meteor yağmuru, 18.3s CD',     lv:null,pts:70, mp:600, cd:18.3, ct:1.3, type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Light Staff',      d:'Güçlü şimşek değnek + anlık sersemletme',  lv:null,pts:72, mp:300, cd:0,    ct:0,   type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Lightning Armor',  d:'Saldırıya şimşek reflex + sersemletme, 120s CD',lv:null,pts:75,mp:250,cd:120,ct:1.5,type:'active',  tag:'lightning'},
+  {tree:'Lightning',n:'Blink',            d:'20m ışınlanır, 50s CD',                    lv:null,pts:80, mp:100, cd:50,   ct:0,   type:'active',  tag:'buff'},
+  /* Master */
+  {tree:'Master',n:'Bright Dew',     d:'[Pasif] MP<%30 iken MP rejenerasyonu +%20',     lv:null,pts:0,  mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Absolute Power', d:'Büyü saldırısı geçici +%30, 60s CD',            lv:null,pts:2,  mp:240, cd:60,   ct:0,   type:'active',  tag:'buff'},
+  {tree:'Master',n:'Absoluteness',   d:'[Pasif] Tüm saldırı hasarı −%10',              lv:null,pts:5,  mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Matchless',      d:'[Pasif] Alınan tüm hasar −%15',                 lv:null,pts:10, mp:0,   cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master',n:'Mana Shield',    d:'Hasarın %15\'ini MP\'den karşılar (×4), 80s CD',lv:null,pts:12, mp:150, cd:80,   ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Master',n:'Instantly Magic',d:'Bir kez bekleme süresiz büyü atılır, 180s CD',  lv:null,pts:15, mp:100, cd:180,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Master',n:'Minor Resist',   d:'Alan düşmanların direnişini −%20 yapar (PvP)',   lv:null,pts:20, mp:450, cd:60,   ct:1.3, type:'active',  tag:'debuff'},
+  {tree:'Master',n:'Guard Summon',   d:'Koruyucu ejderha çağırır, 60s CD',              lv:null,pts:23, mp:0,   cd:60,   ct:1,   type:'active',  tag:'buff'},
+],
+priest: [
+  /* Base */
+  {tree:'Base',n:'Stroke',           d:'%70 hasar',                                       lv:1,  pts:null,mp:2,    cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Base',n:'Tiny Healing',     d:'15 HP iyileştirir',                               lv:1,  pts:null,mp:5,    cd:0,    ct:1.9, type:'active',  tag:'heal'},
+  {tree:'Base',n:'Light Strike',     d:'Işık saldırısı (29 hasar)',                       lv:2,  pts:null,mp:5,    cd:5.4,  ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Base',n:'Strength',         d:'STR +15 (5 dak)',                                 lv:4,  pts:null,mp:10,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Base',n:'Holy Attack',      d:'%90 hasar',                                       lv:5,  pts:null,mp:8,    cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Base',n:'Light Healing',    d:'30 HP iyileştirir',                               lv:5,  pts:null,mp:10,   cd:0,    ct:1.9, type:'active',  tag:'heal'},
+  {tree:'Base',n:'Resist Poison',    d:'Zehir direnişi +20',                              lv:6,  pts:null,mp:10,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Base',n:'Brightness',       d:'Işık saldırısı (77 hasar)',                       lv:7,  pts:null,mp:10,   cd:5.4,  ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Base',n:'Tiny Restore',     d:'50 HP/20s iyileştirir',                           lv:8,  pts:null,mp:15,   cd:0,    ct:1.9, type:'active',  tag:'heal'},
+  {tree:'Base',n:'Prayer Of Cronos', d:'Saldırı gücü +%20 (100s)',                        lv:10, pts:null,mp:0,    cd:5.5,  ct:0.5, type:'active',  tag:'buff'},
+  {tree:'Base',n:'Light Magic Attack',d:'Işık saldırısı + dot',                          lv:18, pts:null,mp:50,   cd:5.2,  ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Base',n:"Prayer Of God's Power",d:'Saldırı gücü +%50 (100s)',                   lv:20, pts:null,mp:0,    cd:5.5,  ct:0.5, type:'active',  tag:'buff'},
+  {tree:'Base',n:'Light Counter',    d:'Işık saldırısı + dot (güçlü)',                    lv:24, pts:null,mp:100,  cd:5.4,  ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Base',n:'Critical Light',   d:'Işık saldırısı + dot (en güçlü)',                lv:33, pts:null,mp:150,  cd:5.4,  ct:1.5, type:'active',  tag:'atk'},
+  {tree:'Base',n:'Anger Explosion',  d:'Öfke doluyken AoE hasar',                        lv:50, pts:null,mp:0,    cd:30,   ct:0,   type:'active',  tag:'atk'},
+  /* Healing */
+  {tree:'Healing',n:'Minor Healing',       d:'60 HP iyileştirir',                        lv:null,pts:0,  mp:10,   cd:0.1,  ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Light Restore',       d:'100 HP / 30s iyileştirir',                 lv:null,pts:3,  mp:25,   cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Healing',             d:'240 HP iyileştirir',                        lv:null,pts:9,  mp:20,   cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Collision',           d:'%120 kaçırmasız hasar',                     lv:null,pts:12, mp:30,   cd:0.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Healing',n:'Restore',             d:'400 HP / 30s iyileştirir',                  lv:null,pts:12, mp:30,   cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Major Healing',       d:'360 HP iyileştirir',                        lv:null,pts:18, mp:40,   cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Major Restore',       d:'600 HP / 30s iyileştirir',                  lv:null,pts:21, mp:100,  cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Shuddering',          d:'%150 kaçırmasız hasar',                     lv:null,pts:21, mp:40,   cd:0.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Healing',n:'Cure Curse',          d:'Direnç büyülerini temizler',                lv:null,pts:25, mp:60,   cd:1.5,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Healing',n:'Great Healing',       d:'720 HP iyileştirir',                        lv:null,pts:27, mp:80,   cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Blasting',            d:'STR +30',                                   lv:null,pts:30, mp:80,   cd:1,    ct:0,   type:'active',  tag:'buff'},
+  {tree:'Healing',n:'Great Restore',       d:'800 HP / 30s iyileştirir',                  lv:null,pts:30, mp:200,  cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Cure Disease',        d:'HP azaltan büyüleri temizler',               lv:null,pts:35, mp:120,  cd:1.5,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Healing',n:'Massive Healing',     d:'960 HP iyileştirir',                        lv:null,pts:36, mp:160,  cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Massive Restore',     d:'1500 HP / 30s iyileştirir',                 lv:null,pts:39, mp:375,  cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Ruin',                d:'%150 kaçırmasız + 100 ek hasar',            lv:null,pts:42, mp:100,  cd:2,    ct:0,   type:'active',  tag:'atk'},
+  {tree:'Healing',n:'Superior Healing',    d:'1920 HP iyileştirir',                       lv:null,pts:45, mp:320,  cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Superior Restore',    d:'2500 HP / 30s iyileştirir',                 lv:null,pts:48, mp:625,  cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Hellish',             d:'%200 kaçırmasız + 50 ek hasar',             lv:null,pts:51, mp:120,  cd:3,    ct:0,   type:'active',  tag:'atk'},
+  {tree:'Healing',n:'Complete Healing',    d:'10000 HP iyileştirir, 5.4s CD',             lv:null,pts:54, mp:960,  cd:5.4,  ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Group Massive Healing',d:'Partiye 960 HP iyileştirir, 5.4s CD',     lv:null,pts:57, mp:960,  cd:5.4,  ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Group Complete Healing',d:'Partiye 10000 HP iyileştirir, 6.4s CD',  lv:null,pts:60, mp:1920, cd:6.4,  ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Critical Restore',    d:'Parti 3000 HP / 20s iyileştirir',           lv:null,pts:70, mp:1000, cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Past Recovery',       d:'Parti 2500 HP + 3000 HP/20s',              lv:null,pts:75, mp:1200, cd:0,    ct:1.5, type:'active',  tag:'heal'},
+  {tree:'Healing',n:'Past Restore',        d:'Parti 6000 HP / 20s, 2 dak CD',            lv:null,pts:80, mp:1400, cd:120,  ct:1.5, type:'active',  tag:'heal'},
+  /* Blessing */
+  {tree:'Blessing',n:'Insensibility Skin',    d:'AC +20 (10 dak)',                        lv:null,pts:3,  mp:10,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Grace',                 d:'HP +60 (10 dak)',                        lv:null,pts:6,  mp:15,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Resist All',            d:'Büyü/lanet/zehir direniş +20',           lv:null,pts:9,  mp:15,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Insensibility Shell',   d:'AC +40 (10 dak)',                        lv:null,pts:12, mp:20,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Wrath',                 d:'%120 kaçırmasız hasar',                  lv:null,pts:12, mp:30,   cd:0.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Blessing',n:'Brave',                 d:'HP +240 (10 dak)',                       lv:null,pts:15, mp:30,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Insensibility Armor',   d:'AC +80 (10 dak)',                        lv:null,pts:21, mp:40,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Wield',                 d:'%150 kaçırmasız hasar',                  lv:null,pts:21, mp:40,   cd:0.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Blessing',n:'Strong',                d:'HP +360 (10 dak)',                       lv:null,pts:24, mp:60,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Bright Mind',           d:'Büyü/lanet/zehir direniş +40',           lv:null,pts:27, mp:30,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Insensibility Shield',  d:'AC +120 (10 dak)',                       lv:null,pts:30, mp:80,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Wildness',              d:'STR +30',                                lv:null,pts:30, mp:80,   cd:1,    ct:0,   type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Hardness',              d:'HP +720 (10 dak)',                       lv:null,pts:33, mp:120,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Calm Mind',             d:'Büyü/lanet/zehir direniş +60',           lv:null,pts:36, mp:45,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Insensibility Barrier', d:'AC +160 (10 dak)',                       lv:null,pts:39, mp:80,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Harsh',                 d:'%150 kaçırmasız + 100 ek hasar',         lv:null,pts:42, mp:100,  cd:2,    ct:0,   type:'active',  tag:'atk'},
+  {tree:'Blessing',n:'Mightness',             d:'HP +960 (10 dak)',                       lv:null,pts:42, mp:240,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Fresh Mind',            d:'Büyü/lanet/zehir direniş +80',           lv:null,pts:45, mp:60,   cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Collapse',              d:'%200 kaçırmasız + 50 ek hasar',          lv:null,pts:51, mp:120,  cd:3,    ct:0,   type:'active',  tag:'atk'},
+  {tree:'Blessing',n:'Insensibility Protector',d:'AC +200 (10 dak)',                      lv:null,pts:51, mp:100,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Heapness',              d:'Max HP +1200 (10 dak)',                  lv:null,pts:54, mp:300,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Undying',               d:'Max HP +%60 (10 dak)',                   lv:null,pts:54, mp:240,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Greatness',             d:'Partiye Max HP +1200 (10 dak)',          lv:null,pts:57, mp:570,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Massiveness',           d:'Max HP +1500 (10 dak)',                  lv:null,pts:57, mp:360,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Insensibility Peel',    d:'AC +300 (10 dak)',                       lv:null,pts:60, mp:150,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Bless Of God',          d:'Parti üzerindeki tüm debuff\'ları temizler', lv:null,pts:70,mp:230, cd:0,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Imposingness',          d:'Max HP +2000 (10 dak)',                  lv:null,pts:70, mp:460,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Massive Binder',        d:'Partiye Max HP +2000 (10 dak)',          lv:null,pts:72, mp:960,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Round Insensibility',   d:'Parti savunma +300 (10 dak)',            lv:null,pts:74, mp:750,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Insensibility Guard',   d:'Savunma +350 (10 dak)',                  lv:null,pts:76, mp:300,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Superioris',            d:'Max HP +2500 (10 dak)',                  lv:null,pts:78, mp:690,  cd:0,    ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Blessing',n:'Counter Curse',         d:'10s tüm laneti engeller, 3 dak CD',      lv:null,pts:80, mp:1200, cd:180,  ct:1.5, type:'active',  tag:'buff'},
+  /* Attack Magic */
+  {tree:'Attack Magic',n:'Gate',               d:'Ölüm noktasına ışınlanır',              lv:null,pts:0,  mp:20,   cd:7.4,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Attack Magic',n:'Malice',             d:'Düşman savunması −%25 (2.5 dak)',       lv:null,pts:3,  mp:40,   cd:7.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Clear Mana',         d:'Düşman MP −480',                        lv:null,pts:9,  mp:80,   cd:7.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Tilt',               d:'%120 kaçırmasız hasar',                 lv:null,pts:12, mp:30,   cd:0.1,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack Magic',n:'Confusion',          d:'Düşman büyü gücü −30 (2.5 dak)',        lv:null,pts:15, mp:80,   cd:7.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Bloody',             d:'%150 kaçırmasız hasar',                 lv:null,pts:21, mp:40,   cd:0.2,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack Magic',n:'Slow',               d:'Düşman saldırı hızı −%20 (2.5 dak)',   lv:null,pts:24, mp:120,  cd:7.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Reverse Life',       d:'Düşmanın HP buf\'larını iptal eder',    lv:null,pts:27, mp:50,   cd:9.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Eruption',           d:'STR +30',                               lv:null,pts:30, mp:80,   cd:1,    ct:0,   type:'active',  tag:'buff'},
+  {tree:'Attack Magic',n:'Sleep Wing',         d:'Canavarı 20s uyutur',                   lv:null,pts:30, mp:120,  cd:7.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Resurrection Of Love',d:'%60 EXP iadeli diriltme, 25s CD',     lv:null,pts:33, mp:400,  cd:25,   ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Attack Magic',n:'Sweep Mana',         d:'Düşman MP −960',                        lv:null,pts:36, mp:160,  cd:7.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Raving Edge',        d:'%150 kaçırmasız + 100 ek hasar',        lv:null,pts:39, mp:100,  cd:2,    ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack Magic',n:'Resurrection Of Grace',d:'%70 EXP iadeli diriltme, 25s CD',    lv:null,pts:42, mp:600,  cd:25,   ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Attack Magic',n:'Parasite',           d:'Düşman max HP −%20 (1.5 dak)',          lv:null,pts:45, mp:100,  cd:7.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Hades',              d:'%200 kaçırmasız + 50 ek hasar',         lv:null,pts:51, mp:120,  cd:3,    ct:0,   type:'active',  tag:'atk'},
+  {tree:'Attack Magic',n:'Sleep Carpet',       d:'Alan içi canavarları 20s uyutur',        lv:null,pts:51, mp:240,  cd:9.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Resurrection Of Favors',d:'%80 EXP iadeli diriltme, 25s CD',   lv:null,pts:54, mp:800,  cd:25,   ct:1.5, type:'active',  tag:'buff'},
+  {tree:'Attack Magic',n:'Torment',            d:'Alan düşman savunması −%30 (1.5 dak)',  lv:null,pts:57, mp:150,  cd:9.4,  ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Massive',            d:'Düşman saldırı gücü −%20 (1.5 dak)',    lv:null,pts:60, mp:180,  cd:10.4, ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Subside',            d:'Alan düşman saldırı gücü −%20',         lv:null,pts:70, mp:260,  cd:15.4, ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Superior Parasite',  d:'Düşman HP −%30, 60s CD',               lv:null,pts:75, mp:350,  cd:60,   ct:1.5, type:'active',  tag:'debuff'},
+  {tree:'Attack Magic',n:'Discountis',         d:'Alan düşman MP −3840, 60s CD',          lv:null,pts:80, mp:960,  cd:60,   ct:1.5, type:'active',  tag:'debuff'},
+  /* Master/Extra */
+  {tree:'Master/Extra',n:'Daring',          d:'[Pasif] HP<%30 iken savunma +%20',         lv:null,pts:0,  mp:0,    cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master/Extra',n:'Judgment',        d:'%200 kaçırmasız + 150 ek hasar',           lv:null,pts:2,  mp:200,  cd:0.5,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Master/Extra',n:'Absoluteness',    d:'[Pasif] Tüm saldırı hasarı −%10',         lv:null,pts:5,  mp:0,    cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master/Extra',n:'Matchless',       d:'[Pasif] Alınan tüm hasar −%15',            lv:null,pts:10, mp:0,    cd:0,    ct:0,   type:'passive', tag:'passive'},
+  {tree:'Master/Extra',n:'Helis',           d:'%250 kaçırmasız + 400 savunma yok sayan ek hasar', lv:null,pts:12,mp:350,cd:0.5,ct:0, type:'active',  tag:'atk'},
+  {tree:'Master/Extra',n:'Curse Refraction',d:'10s tüm laneti yansıtma şansıyla engeller, 3 dak CD', lv:null,pts:15,mp:320,cd:180,ct:1.5,type:'active',tag:'buff'},
+  {tree:'Master/Extra',n:'Elysian Web',     d:'20s büyü hasarı −%30, 3 dak CD',          lv:null,pts:20, mp:640,  cd:180,  ct:1.5, type:'active',  tag:'buff'},
+  {tree:"Master/Extra",n:"Minak's Thorn",   d:'20s partiye gelen hasarın %10\'unu yansıtır, 20s CD', lv:null,pts:23,mp:700,cd:20,ct:1.5,type:'active',tag:'buff'},
+  /* Branch 2 */
+  {tree:'Branch 2',n:"Akara's Blessing",    d:'30s büyü gücü +%50, 5 dak CD',            lv:1,  pts:null,mp:1920, cd:300,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Branch 2',n:"Imir's Roar",         d:'20s 10m yarıçap fiziksel hasar dokunulmazlığı, 5 dak CD', lv:1,pts:null,mp:1920,cd:300,ct:0,type:'active',tag:'buff'},
+  {tree:'Branch 2',n:"Logos' Horns",        d:'20s 10m yarıçap büyü dokunulmazlığı, 5 dak CD', lv:1,pts:null,mp:1920,cd:300,ct:0,type:'active',tag:'buff'},
+  {tree:'Branch 2',n:"Logos' Strength",     d:'Sersemletme mayını kurar, 5 dak CD',       lv:1,  pts:null,mp:1920, cd:300,  ct:0,   type:'active',  tag:'atk'},
+  {tree:'Branch 2',n:"Patos' Insight",      d:'30s fiziksel güç +%50, 5 dak CD',         lv:1,  pts:null,mp:1920, cd:300,  ct:0,   type:'active',  tag:'buff'},
+  {tree:'Branch 2',n:"Traina's Wisdom",     d:'Çizgi boyunca iyileştirme büyüsü atar, 5 dak CD', lv:1,pts:null,mp:1920,cd:300,ct:0,type:'active',tag:'heal'},
+],
+};
+
+const ICON_PATH = {
+  'Stroke': 'Stroke.png',
+  'Sprint': 'Sprint.png',
+  'Whipping': 'Whipping.png',
+  'Determination': 'Whipping.png',
+  'Belief': 'Whipping.png',
+  'Slash': 'Slash.png',
+  'Crash': 'Crash.png',
+  'Defense': 'Defense.png',
+  'Piercing': 'Piercing.png',
+  'Anger Explosion': 'Anger Explosion.png',
+  'Hash': 'Hash.png',
+  'Hoodwink': 'Hoodwink.png',
+  'Shear': 'Shear.png',
+  'Pierce': 'Pierce.png',
+  'Leg Cutting': 'Leg Cutting.png',
+  'Carving': 'Carving.png',
+  'Sever': 'Sever.png',
+  'Prick': 'Prick.png',
+  'Multiple Shock': 'Multiple Shock.png',
+  'Cleave': 'Cleave.png',
+  'Mangling': 'Mangling.png',
+  'Thrust': 'Thrust.png',
+  'Sword Aura': 'Sword Aura.png',
+  'Sword Dancing': 'Sword Dancing.png',
+  'Howling Sword': 'Howling Sword.png',
+  'Blooding': 'Blooding.png',
+  'Hell Blade': 'Hell Blade.png',
+  'Hinder': 'Hinder.png',
+  'Resist': 'Resist.png',
+  'Arrest': 'Arrest.png',
+  'Endure': 'Endure.png',
+  'Binding': 'Binding.png',
+  'Bulwark': 'Bulwark.png',
+  'Immunity': 'Immunity.png',
+  'Provoke': 'Provoke.png',
+  'Descent': 'Descent.png',
+  'Evading': 'Evading.png',
+  'Sacrifice': 'Sacrifice.png',
+  'Iron Skin': 'Iron Skin.png',
+  'Wall Of Iron': 'Wall Of Iron.png',
+  'Iron Body': 'Iron Body.png',
+  'Gain': 'Gain.png',
+  'Wink': 'Hoodwink.png',
+  'Rise': 'Rise.png',
+  'Pain Killer': 'Pain Killer.png',
+  'Cutting': 'Cutting.png',
+  'Outrage': 'Outrage.png',
+  'Blade Of Hate': 'Blade Of Hate.png',
+  'Shock': 'Shock.png',
+  'Restoration': 'Restoration.png',
+  'Blaze Killer': 'Blaze Killer.png',
+  'Wind': 'Sever.png',
+  'Rage': 'Prick.png',
+  'Return To Life': 'Return To Life.png',
+  'Blaze': 'Blaze.png',
+  'Regeneration': 'Regeneration.png',
+  'Hate': 'Mangling.png',
+  'Frenzy': 'Frenzy.png',
+  'Killer': 'Killer.png',
+  'Echo': 'Sword Aura.png',
+  'Blade Of Hell': 'Blade Of Hell.png',
+  'Berserker': 'Berserker.png',
+  'Berserk Echo': 'Berserk Echo.png',
+  'Hp Booster': 'Hp Booster.png',
+  'Battle Cry': 'Battle Cry.png',
+  'Cry Echo': 'Cry Echo.png',
+  'Boldness': 'Boldness.png',
+  'Scream': 'Scream.png',
+  'Absoluteness': 'Absoluteness.png',
+  'Matchless': 'Matchless.png',
+  'Exceed Break': 'Exceed Break.png',
+  'Shock Stun': 'Shock Stun.png',
+  'Inevitable Muderus': 'Inevitable Muderus.png',
+  'Archery': 'Archery.png',
+  'Stab': 'Stab.png',
+  'Stab2': 'Stab2.png',
+  'Archery2': 'Archery2.png',
+  'Swift': 'Swift.png',
+  'Strength Of Wolf': 'Strength Of Wolf.png',
+  'Through Shot': 'Through Shot.png',
+  'Fire Arrow': 'Fire Arrow.png',
+  'Poison Arrow': 'Poison Arrow.png',
+  'Multiple Shot': 'Multiple Shot.png',
+  'Guided Arrow': 'Guided Arrow.png',
+  'Perfect Shot': 'Perfect Shot.png',
+  'Fire Shot': 'Fire Shot.png',
+  'Poison Shot': 'Poison Shot.png',
+  'Arc Shot': 'Arc Shot.png',
+  'Explosive Shot': 'Explosive Shot.png',
+  'Viper': 'Viper.png',
+  'Counter Strike': 'Counter Strike.png',
+  'Arrow Shower': 'Arrow Shower.png',
+  'Shadow Shot': 'Shadow Shot.png',
+  'Shadow Hunter': 'Shadow Hunter.png',
+  'Ice Shot': 'Ice Shot.png',
+  'Lighting Shot': 'Lighting Shot.png',
+  'Dark Pursuer': 'Dark Pursuer.png',
+  'Blow Arrow': 'Blow Arrow.png',
+  'Blinding Strafe': 'Blinding Strafe.png',
+  'Power Shot': 'Power Shot.png',
+  'Jab': 'Jab.png',
+  'Blood Drain': 'Blood Drain.png',
+  'Illusion': 'Illusion.png',
+  'Stealth': 'Stealth.png',
+  'Vampiric Touch': 'Vampiric Touch.png',
+  'Spike': 'Spike.png',
+  'Throwing Knife': 'Throwing Knife.png',
+  'Bloody Beast': 'Bloody Beast.png',
+  'Blinding': 'Blinding.png',
+  'Beast Hiding': 'Beast Hiding.png',
+  'Critical Point': 'Critical Point.png',
+  'Hide': 'Hide.png',
+  'Minor Healing': 'Minor Healing.png',
+  'Evade': 'Evade.png',
+  'Light Feet': 'Light Feet.png',
+  'Safety': 'Safety.png',
+  'Lupine Eyes': 'Lupine Eyes.png',
+  'Cure Curse': 'Cure Curse.png',
+  'Cure Disease': 'Cure Disease.png',
+  'Scaled Skin': 'Scaled Skin.png',
+  'Wild Advent': 'Wild Advent.png',
+  'Concentration': 'Concentration.png',
+  'Smoke Screen': 'Smoke Screen.png',
+  'Valor': 'Valor.png',
+  'Magic Shield': 'Magic Shield.png',
+  'Source Marking': 'Source Marking.png',
+  'Weapon Cancelation': 'Weapon Cancelation.png',
+  'Eskrima': 'Eskrima.png',
+  'Flash': 'Flash.png',
+  'Shiver': 'Shiver.png',
+  'Summon Friend': 'Summon Friend.png',
+  'Flame': 'Flame.png',
+  'Cold Wave': 'Cold Wave.png',
+  'Spark': 'Spark.png',
+  'Magic Blade': 'Magic Blade.png',
+  'Gate': 'Gate.png',
+  'Escape': 'Escape.png',
+  'Burn': 'Burn.png',
+  'Resist Fire': 'Resist Fire.png',
+  'Fire Ball': 'Fire Ball.png',
+  'Ignition': 'Ignition.png',
+  'Endure Fire': 'Endure Fire.png',
+  'Fire Spear': 'Fire Spear.png',
+  'Fire Burst': 'Fire Burst.png',
+  'Fire Blast': 'Fire Blast.png',
+  'Hell Fire': 'Hell Fire.png',
+  'Fire Blade': 'Fire Blade.png',
+  'Specter Of Fire': 'Specter Of Fire.png',
+  'Inferno': 'Inferno.png',
+  'Immunity Fire': 'Immunity Fire.png',
+  'Pillar Of Fire': 'Pillar Of Fire.png',
+  'Fire Thorn': 'Fire Thorn.png',
+  'Manes Of Fire': 'Manes Of Fire.png',
+  'Fire Impact': 'Fire Impact.png',
+  'Supernova': 'Supernova.png',
+  'Incineration': 'Incineration.png',
+  'Meteor Fall': 'Meteor Fall.png',
+  'Fire Staff': 'Fire Staff.png',
+  'Fire Armor': 'Fire Armor.png',
+  'Vampiric Fire': 'Vampiric Fire.png',
+  'Igzination': 'Igzination.png',
+  'Freeze': 'Freeze.png',
+  'Resist Cold': 'Resist Cold.png',
+  'Chill': 'Chill.png',
+  'Frozen Armor': 'Frozen Armor.png',
+  'Ice Arrow': 'Ice Arrow.png',
+  'Solid': 'Solid.png',
+  'Endure Cold': 'Endure Cold.png',
+  'Ice Orb': 'Ice Orb.png',
+  'Frozen Shell': 'Frozen Shell.png',
+  'Ice Burst': 'Ice Burst.png',
+  'Ice Blast': 'Ice Blast.png',
+  'Frostbite': 'Frostbite.png',
+  'Frozen Blade': 'Frozen Blade.png',
+  'Specter Of Ice': 'Specter Of Ice.png',
+  'Blizzard': 'Blizzard.png',
+  'Immunity Cold': 'Immunity Cold.png',
+  'Ice Comet': 'Ice Comet.png',
+  'Ice Barrier': 'Ice Barrier.png',
+  'Manes Of Ice': 'Manes Of Ice.png',
+  'Ice Impact': 'Ice Impact.png',
+  'Frost Nova': 'Frost Nova.png',
+  'Prismatic': 'Prismatic.png',
+  'Ice Storm': 'Ice Storm.png',
+  'Ice Staff': 'Ice Staff.png',
+  'Ice Armor': 'Ice Armor.png',
+  'Freezing Distance': 'Freezing Distance.png',
+  'Charge': 'Charge.png',
+  'Resist Lightning': 'Resist Lightning.png',
+  'Counter Spell': 'Counter Spell.png',
+  'Lightning': 'Lightning.png',
+  'Static Hemisphere': 'Static Hemisphere.png',
+  'Endure Lightning': 'Endure Lightning.png',
+  'Thunder': 'Thunder.png',
+  'Thunder Burst': 'Thunder Burst.png',
+  'Thunder Blast': 'Thunder Blast.png',
+  'Discharge': 'Discharge.png',
+  'Charged Blade': 'Charged Blade.png',
+  'Specter Of Thunder': 'Specter Of Thunder.png',
+  'Thundercloud': 'Thundercloud.png',
+  'Immunity Lightning': 'Immunity Lightning.png',
+  'Static Orb': 'Static Orb.png',
+  'Static Thorn': 'Static Thorn.png',
+  'Manes Of Thunder': 'Manes Of Thunder.png',
+  'Thunder Impact': 'Thunder Impact.png',
+  'Static Nova': 'Static Nova.png',
+  'Light Shock': 'Light Shock.png',
+  'Stun Cloud': 'Stun Cloud.png',
+  'Chain Lightning': 'Chain Lightning.png',
+  'Light Staff': 'Light Staff.png',
+  'Lightning Armor': 'Lightning Armor.png',
+  'Blink': 'Blink.png',
+  'Bright Dew': 'Bright Dew.png',
+  'Absolute Power': 'Absolute Power.png',
+  'Mana Shield': 'Mana Shield.png',
+  'Instantly Magic': 'Instantly Magic.png',
+  'Minor Resist': 'Minor Resist.png',
+  'Guard Summon': 'Guard Summon.png',
+  'Tiny Healing': 'Tiny Healing.png',
+  'Light Strike': 'Light Strike.png',
+  'Strength': 'Gain.png',
+  'Holy Attack': 'Holy Attack.png',
+  'Light Healing': 'Light Healing.png',
+  'Resist Poison': 'Resist Poison.png',
+  'Brightness': 'Brightness.png',
+  'Tiny Restore': 'Tiny Restore.png',
+  'Prayer Of Cronos': 'Prayer Of Cronos.png',
+  'Light Magic Attack': 'Light Magic Attack.png',
+  'Light Counter': 'Light Counter.png',
+  'Critical Light': 'Critical Light.png',
+  'Healing': 'Healing.png',
+  'Collision': 'Collision.png',
+  'Restore': 'Restore.png',
+  'Major Healing': 'Major Healing.png',
+  'Major Restore': 'Major Restore.png',
+  'Shuddering': 'Shuddering.png',
+  'Great Healing': 'Great Healing.png',
+  'Blasting': 'Blasting.png',
+  'Great Restore': 'Great Restore.png',
+  'Massive Healing': 'Massive Healing.png',
+  'Massive Restore': 'Massive Restore.png',
+  'Ruin': 'Ruin.png',
+  'Superior Healing': 'Superior Healing.png',
+  'Superior Restore': 'Superior Restore.png',
+  'Hellish': 'Hellish.png',
+  'Complete Healing': 'Complete Healing.png',
+  'Group Massive Healing': 'Group Massive Healing.png',
+  'Group Complete Healing': 'Group Complete Healing.png',
+  'Critical Restore': 'Critical Restore.png',
+  'Past Recovery': 'Past Recovery.png',
+  'Past Restore': 'Past Restore.png',
+  'Insensibility Skin': 'Insensibility Skin.png',
+  'Grace': 'Grace.png',
+  'Resist All': 'Resist All.png',
+  'Insensibility Shell': 'Insensibility Shell.png',
+  'Wrath': 'Wrath.png',
+  'Brave': 'Brave.png',
+  'Insensibility Armor': 'Insensibility Armor.png',
+  'Wield': 'Wield.png',
+  'Strong': 'Strong.png',
+  'Bright Mind': 'Bright Mind.png',
+  'Insensibility Shield': 'Insensibility Shield.png',
+  'Wildness': 'Wildness.png',
+  'Hardness': 'Hardness.png',
+  'Calm Mind': 'Calm Mind.png',
+  'Insensibility Barrier': 'Insensibility Barrier.png',
+  'Harsh': 'Harsh.png',
+  'Mightness': 'Mightness.png',
+  'Fresh Mind': 'Fresh Mind.png',
+  'Collapse': 'Collapse.png',
+  'Insensibility Protector': 'Insensibility Protector.png',
+  'Heapness': 'Heapness.png',
+  'Undying': 'Undying.png',
+  'Greatness': 'Greatness.png',
+  'Massiveness': 'Massiveness.png',
+  'Insensibility Peel': 'Insensibility Peel.png',
+  'Bless Of God': 'Bless Of God.png',
+  'Imposingness': 'Imposingness.png',
+  'Massive Binder': 'Massive Binder.png',
+  'Round Insensibility': 'Round Insensibility.png',
+  'Insensibility Guard': 'Insensibility Guard.png',
+  'Superioris': 'Superioris.png',
+  'Counter Curse': 'Counter Curse.png',
+  'Malice': 'Malice.png',
+  'Clear Mana': 'Clear Mana.png',
+  'Tilt': 'Tilt.png',
+  'Confusion': 'Confusion.png',
+  'Bloody': 'Bloody.png',
+  'Slow': 'Slow.png',
+  'Reverse Life': 'Reverse Life.png',
+  'Eruption': 'Eruption.png',
+  'Sleep Wing': 'Sleep Wing.png',
+  'Resurrection Of Love': 'Resurrection Of Love.png',
+  'Sweep Mana': 'Sweep Mana.png',
+  'Raving Edge': 'Raving Edge.png',
+  'Resurrection Of Grace': 'Resurrection Of Grace.png',
+  'Parasite': 'Parasite.png',
+  'Hades': 'Hades.png',
+  'Sleep Carpet': 'Sleep Carpet.png',
+  'Resurrection Of Favors': 'Resurrection Of Favors.png',
+  'Torment': 'Torment.png',
+  'Massive': 'Massive.png',
+  'Subside': 'Subside.png',
+  'Superior Parasite': 'Superior Parasite.png',
+  'Discountis': 'Discountis.png',
+  'Daring': 'Daring.png',
+  'Judgment': 'Judgment.png',
+  'Helis': 'Helis.png',
+  'Curse Refraction': 'Curse Refraction.png',
+  'Elysian Web': 'Elysian Web.png'
+};
+
+/* ── ICON MAP: skill ismi → emoji fallback ── */
+const ICON_EMOJI = {
+  /* Warrior */
+  'Stroke':'⚔️','Sprint':'💨','Whipping':'💨','Determination':'💪','Belief':'✨',
+  'Slash':'⚔️','Crash':'⚔️','Defense':'🛡️','Piercing':'⚔️','Anger Explosion':'💥',
+  'Hash':'⚔️','Hoodwink':'⚔️','Shear':'⚔️','Pierce':'⚔️','Leg Cutting':'🦵',
+  'Carving':'⚔️','Sever':'⚔️','Prick':'⚔️','Multiple Shock':'⚔️','Cleave':'⚔️',
+  'Mangling':'⚔️','Thrust':'⚔️','Sword Aura':'✨','Sword Dancing':'⚔️',
+  'Howling Sword':'⚔️','Blooding':'🩸','Hell Blade':'⚔️',
+  'Hinder':'🛡️','Resist':'🛡️','Arrest':'🛡️','Endure':'🛡️','Binding':'🔗',
+  'Bulwark':'🛡️','Immunity':'🛡️','Provoke':'😤','Descent':'🌀','Evading':'🛡️',
+  'Sacrifice':'❤️','Iron Skin':'🛡️','Wall Of Iron':'🧱','Iron Body':'🛡️',
+  'Gain':'💪','Wink':'⚔️','Rise':'❤️','Pain Killer':'⚔️','Cutting':'⚔️',
+  'Outrage':'🔥','Blade Of Hate':'⚔️','Shock':'⚡','Restoration':'💚',
+  'Blaze Killer':'🔥','Wind':'🌀','Blade Of Heaven':'✨','Rage':'⚔️',
+  'Return To Life':'💚','Blaze':'🔥','Regeneration':'💚','Hate':'⚔️',
+  'Frenzy':'💢','Killer':'⚔️','Echo':'⚔️','Blade Of Hell':'🔥',
+  'Berserker':'💢','Berserk Echo':'💥','Hp Booster':'❤️','Battle Cry':'📯',
+  'Cry Echo':'📯','Boldness':'🛡️','Scream':'💥','Absoluteness':'🛡️',
+  'Matchless':'🛡️','Exceed Break':'⚔️','Shock Stun':'⚡','Inevitable Muderus':'⚔️',
+  /* Rogue */
+  'Archery':'🏹','Stab':'🗡️','Stab2':'🗡️','Archery2':'🏹','Swift':'💨',
+  'Strength Of Wolf':'🐺','Through Shot':'🏹','Fire Arrow':'🔥','Poison Arrow':'☠️',
+  'Multiple Shot':'🏹','Guided Arrow':'🏹','Perfect Shot':'🏹','Fire Shot':'🔥',
+  'Poison Shot':'☠️','Arc Shot':'🏹','Explosive Shot':'💥','Viper':'☠️',
+  'Counter Strike':'🏹','Arrow Shower':'🏹','Shadow Shot':'🌑','Shadow Hunter':'🌑',
+  'Ice Shot':'❄️','Lighting Shot':'⚡','Dark Pursuer':'🌑','Blow Arrow':'🏹',
+  'Blinding Strafe':'🔦','Power Shot':'💥','Jab':'🗡️','Blood Drain':'🩸',
+  'Illusion':'👁️','Stealth':'👻','Vampiric Touch':'🩸','Spike':'🗡️',
+  'Throwing Knife':'🗡️','Bloody Beast':'🗡️','Blinding':'🔦','Beast Hiding':'👻',
+  'Critical Point':'🗡️','Hide':'👻','Minor Healing':'💚','Evade':'🛡️',
+  "Cat's Eyes":'👁️','Light Feet':'💨','Safety':'🛡️','Lupine Eyes':'👁️',
+  'Cure Curse':'✨','Cure Disease':'✨','Scaled Skin':'🛡️','Wild Advent':'🌀',
+  'Concentration':'🎯','Smoke Screen':'💨','Valor':'💎','Magic Shield':'🛡️',
+  'Source Marking':'🎯','Weapon Cancelation':'⚔️','Eskrima':'🗡️',
+  /* Mage */
+  'Flash':'⚡','Shiver':'❄️','Summon Friend':'🌀','Flame':'🔥','Cold Wave':'❄️',
+  'Spark':'⚡','Magic Blade':'✨','Gate':'🌀','Escape':'🌀',
+  'Burn':'🔥','Resist Fire':'🔥','Fire Ball':'🔥','Ignition':'🔥',
+  'Endure Fire':'🔥','Fire Spear':'🔥','Fire Burst':'💥','Fire Blast':'🔥',
+  'Hell Fire':'🔥','Fire Blade':'🔥','Specter Of Fire':'🔥','Inferno':'🔥',
+  'Immunity Fire':'🔥','Pillar Of Fire':'🔥','Fire Thorn':'🔥',
+  'Manes Of Fire':'🔥','Fire Impact':'💥','Supernova':'💥','Incineration':'🌋',
+  'Meteor Fall':'🌋','Fire Staff':'🔥','Fire Armor':'🔥','Vampiric Fire':'🔥',
+  'Igzination':'🔥','Freeze':'❄️','Resist Cold':'❄️','Chill':'❄️',
+  'Frozen Armor':'🛡️','Ice Arrow':'❄️','Solid':'❄️','Endure Cold':'❄️',
+  'Ice Orb':'❄️','Frozen Shell':'🛡️','Ice Burst':'💥','Ice Blast':'❄️',
+  'Frostbite':'❄️','Frozen Blade':'❄️','Specter Of Ice':'❄️','Blizzard':'❄️',
+  'Immunity Cold':'❄️','Ice Comet':'❄️','Ice Barrier':'🛡️','Manes Of Ice':'❄️',
+  'Ice Impact':'💥','Frost Nova':'❄️','Prismatic':'❄️','Ice Storm':'❄️',
+  'Ice Staff':'❄️','Ice Armor':'❄️','Freezing Distance':'❄️',
+  'Charge':'⚡','Resist Lightning':'⚡','Counter Spell':'⚡','Lightning':'⚡',
+  'Static Hemisphere':'⚡','Endure Lightning':'⚡','Thunder':'⚡',
+  'Thunder Burst':'💥','Thunder Blast':'💥','Discharge':'⚡',
+  'Charged Blade':'⚡','Specter Of Thunder':'⚡','Thundercloud':'⛈️',
+  'Immunity Lightning':'⚡','Static Orb':'⚡','Static Thorn':'⚡',
+  'Manes Of Thunder':'⚡','Thunder Impact':'💥','Static Nova':'💥',
+  'Light Shock':'💡','Stun Cloud':'⛈️','Chain Lightning':'⚡',
+  'Light Staff':'⚡','Lightning Armor':'⚡','Blink':'🌀',
+  'Bright Dew':'💧','Absolute Power':'✨','Mana Shield':'🛡️',
+  'Instantly Magic':'⚡','Minor Resist':'💫','Guard Summon':'🐉',
+  /* Priest */
+  'Tiny Healing':'💚','Light Strike':'✨','Strength':'💪','Holy Attack':'✨',
+  'Light Healing':'💚','Resist Poison':'✨','Brightness':'✨','Tiny Restore':'💚',
+  'Prayer Of Cronos':'🙏','Light Magic Attack':'✨',"Prayer Of God's Power":'🙏',
+  'Light Counter':'✨','Critical Light':'✨','Healing':'💚','Collision':'⚔️',
+  'Restore':'💚','Major Healing':'💚','Major Restore':'💚','Shuddering':'⚔️',
+  'Great Healing':'💚','Blasting':'💪','Great Restore':'💚','Massive Healing':'💚',
+  'Massive Restore':'💚','Ruin':'⚔️','Superior Healing':'💚',
+  'Superior Restore':'💚','Hellish':'⚔️','Complete Healing':'💚',
+  'Group Massive Healing':'💚','Group Complete Healing':'💚',
+  'Critical Restore':'💚','Past Recovery':'💚','Past Restore':'💚',
+  'Insensibility Skin':'🛡️','Grace':'💫','Resist All':'✨',
+  'Insensibility Shell':'🛡️','Wrath':'⚔️','Brave':'💫','Insensibility Armor':'🛡️',
+  'Wield':'⚔️','Strong':'💫','Bright Mind':'✨','Insensibility Shield':'🛡️',
+  'Wildness':'💪','Hardness':'💫','Calm Mind':'✨','Insensibility Barrier':'🛡️',
+  'Harsh':'⚔️','Mightness':'💫','Fresh Mind':'✨','Collapse':'⚔️',
+  'Insensibility Protector':'🛡️','Heapness':'❤️','Undying':'❤️',
+  'Greatness':'❤️','Massiveness':'❤️','Insensibility Peel':'🛡️',
+  'Bless Of God':'🙏','Imposingness':'❤️','Massive Binder':'❤️',
+  'Round Insensibility':'🛡️','Insensibility Guard':'🛡️','Superioris':'❤️',
+  'Counter Curse':'🙏','Malice':'💀','Clear Mana':'💧','Tilt':'⚔️',
+  'Confusion':'🌀','Bloody':'⚔️','Slow':'🐌','Reverse Life':'💀',
+  'Eruption':'💪','Sleep Wing':'😴','Resurrection Of Love':'✝️',
+  'Sweep Mana':'💧','Raving Edge':'⚔️','Resurrection Of Grace':'✝️',
+  'Parasite':'💀','Hades':'💀','Sleep Carpet':'😴',
+  'Resurrection Of Favors':'✝️','Torment':'💀','Massive':'💀',
+  'Subside':'💀','Superior Parasite':'💀','Discountis':'💧',
+  'Daring':'🛡️','Judgment':'⚔️','Helis':'⚔️','Curse Refraction':'🔄',
+  'Elysian Web':'🌐',"Minak's Thorn":'🌿',"Akara's Blessing":'✨',
+  "Imir's Roar":'🛡️',"Logos' Horns":'🛡️',"Logos' Strength":'⚡',
+  "Patos' Insight":'💪',"Traina's Wisdom":'💚',
+};
+
+/* ── STATE ── */
+let activeClass = 'warrior';
+let activeTree  = 'ALL';
+let searchQ     = '';
+let viewMode    = 'table'; // grid | table
+
+/* ── HELPERS ── */
+function cdColor(cd) {
+  if (cd <= 0) return 'cd-none';
+  if (cd >= 60) return 'cd-red';
+  if (cd >= 10) return 'cd-orange';
+  return 'cd-green';
+}
+function fmtCD(cd) {
+  if (cd <= 0) return '—';
+  if (cd >= 60) {
+    const m = Math.floor(cd/60), s = cd%60;
+    return s ? `${m}d ${s}s` : `${m}d`;
+  }
+  return cd + 's';
+}
+function fmtCT(ct) { return ct > 0 ? ct+'s' : '—'; }
+
+/* ── ETKİ SÜRESİ (saniye). [süre, kesin?]  kesin=true: skill açıklaması / ucuzagb / oyun içi metin;
+      false: genel oyun bilgisinden tahmin (tabloda "~" ile gösterilir, oyunda doğrulanmalı).
+      Listede olmayan skill: anlık etki (—). Pasifler: kalıcı. ── */
+const DUR = {
+  /* Warrior */
+  'Sprint':[15,false],'Whipping':[15,false],'Determination':[30,true],'Belief':[30,true],
+  'Defense':[30,false],'Wall Of Iron':[10,true],'Leg Cutting':[5,false],'Blooding':[20,true],
+  'Gain':[120,false],'Rise':[120,false],'Outrage':[10,true],'Restoration':[60,false],
+  'Regeneration':[60,false],'Frenzy':[20,true],'Berserker':[20,true],'Hp Booster':[30,false],
+  'Battle Cry':[60,false],'Inevitable Muderus':[10,true],
+  /* Rogue */
+  'Swift':[600,false],'Strength Of Wolf':[120,false],'Ice Shot':[3,false],'Lighting Shot':[3,true],
+  'Blinding':[2,true],'Blinding Strafe':[2,false],'Illusion':[30,false],'Stealth':[80,true],
+  'Beast Hiding':[3,true],'Hide':[40,true],"Cat's Eyes":[50,true],'Evade':[30,false],
+  'Light Feet':[10,true],'Safety':[30,false],'Lupine Eyes':[50,true],'Scaled Skin':[30,false],
+  'Concentration':[15,true],'Smoke Screen':[10,false],'Magic Shield':[30,false],
+  'Source Marking':[30,false],
+  /* Mage */
+  'Resist Fire':[600,false],'Endure Fire':[600,false],'Immunity Fire':[600,false],
+  'Resist Cold':[600,false],'Endure Cold':[600,false],'Immunity Cold':[600,false],
+  'Resist Lightning':[600,false],'Endure Lightning':[600,false],'Immunity Lightning':[600,false],
+  'Frozen Armor':[60,false],'Frozen Shell':[60,false],'Ice Barrier':[60,false],
+  'Fire Armor':[30,false],'Ice Armor':[30,false],'Lightning Armor':[30,false],
+  'Light Shock':[3,false],'Absolute Power':[30,false],'Mana Shield':[30,false],'Minor Resist':[30,false],
+  /* Priest */
+  'Strength':[300,true],'Prayer Of Cronos':[100,true],'Resist Poison':[600,false],
+  'Tiny Restore':[20,true],'Light Restore':[30,true],'Restore':[30,true],'Major Restore':[30,true],
+  'Great Restore':[30,true],'Massive Restore':[30,true],'Superior Restore':[30,true],
+  'Critical Restore':[20,true],'Past Recovery':[20,true],'Past Restore':[20,true],
+  'Blasting':[400,false],'Wildness':[400,false],'Eruption':[400,false],
+  'Insensibility Skin':[600,true],'Insensibility Shell':[600,true],'Insensibility Armor':[600,true],
+  'Insensibility Shield':[600,true],'Insensibility Barrier':[600,true],'Insensibility Protector':[600,true],
+  'Insensibility Peel':[600,true],'Insensibility Guard':[600,true],'Round Insensibility':[600,true],
+  'Grace':[600,true],'Brave':[600,true],'Strong':[600,true],'Hardness':[600,true],'Mightness':[600,true],
+  'Heapness':[600,true],'Undying':[600,true],'Greatness':[600,true],'Massiveness':[600,true],
+  'Imposingness':[600,true],'Massive Binder':[600,true],'Superioris':[600,true],
+  'Resist All':[600,false],'Bright Mind':[600,false],'Calm Mind':[600,false],'Fresh Mind':[600,false],
+  'Counter Curse':[10,true],'Curse Refraction':[10,true],'Elysian Web':[20,true],
+  'Malice':[150,true],'Confusion':[150,true],'Slow':[150,true],'Parasite':[90,true],'Torment':[90,true],
+  'Massive':[90,true],'Subside':[90,false],'Superior Parasite':[90,false],
+  'Sleep Wing':[20,true],'Sleep Carpet':[20,true],
+};
+function durOf(sk) {
+  if (sk.type === 'passive') return {t:'Kalıcı', est:false};
+  const v = DUR[sk.n]; if (!v) return {t:'—', est:false};
+  const s = v[0], t = s >= 60 && s % 60 === 0 ? (s/60)+' dk' : s+' sn';
+  return {t: v[1] ? t : '~'+t, est: !v[1]};
+}
+function fmtDU(sk) {
+  const d = durOf(sk);
+  return d.est ? `<span title="Tahmini değer — oyunda doğrulanmadı" style="color:var(--muted);font-style:italic">${d.t}</span>` : d.t;
+}
+function fmtMP(mp) { return mp > 0 ? mp : '—'; }
+function fmtLv(sk) {
+  if (sk.lv !== null) return 'Lv '+sk.lv;
+  if (sk.pts !== null) return sk.pts+' pts';
+  return '—';
+}
+function tagClass(tag) {
+  const m = {fire:'tag-fire',ice:'tag-ice',lightning:'tag-lightning',
+             heal:'tag-heal',buff:'tag-buff',debuff:'tag-debuff',
+             passive:'tag-passive',atk:'tag-active'};
+  return m[tag] || 'tag-active';
+}
+function tagLabel(tag) {
+  const m = {fire:'🔥 Ateş',ice:'❄️ Buz',lightning:'⚡ Şimşek',
+             heal:'💚 İyileşme',buff:'📈 Buff',debuff:'📉 Debuff',
+             passive:'🔵 Pasif',atk:'⚔️ Aktif'};
+  return m[tag] || '⚔️';
+}
+function icon(sk) {
+  const f = ICON_PATH[sk.n];
+  if (f) return '<img src="KO_Skill_Icons/all/'+f+'" alt="'+sk.n+'" title="'+sk.n+'" loading="lazy">';
+  return ICON_EMOJI[sk.n] || '⚔️';
+}
+function matches(sk) {
+  if (!searchQ) return true;
+  return sk.n.toLowerCase().includes(searchQ) || sk.d.toLowerCase().includes(searchQ);
+}
+
+/* ── TREE TABS ── */
+function buildTreeNav(cls) {
+  const trees = [...new Set(SKILLS[cls].map(s=>s.tree))];
+  const nav = document.getElementById('treeNav');
+  nav.innerHTML = '';
+  ['ALL',...trees].forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'ttab' + (t === activeTree ? ' active' : '');
+    const count = t === 'ALL' ? SKILLS[cls].length : SKILLS[cls].filter(s=>s.tree===t).length;
+    btn.textContent = t + ' (' + count + ')';
+    btn.addEventListener('click', () => {
+      activeTree = t;
+      document.querySelectorAll('.ttab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderSkills();
+    });
+    nav.appendChild(btn);
+  });
+}
+
+/* ── RENDER ── */
+function renderSkills() {
+  const cls = activeClass;
+  const data = SKILLS[cls].filter(sk =>
+    (activeTree === 'ALL' || sk.tree === activeTree) && matches(sk)
+  );
+  const main = document.getElementById('main');
+  if (data.length === 0) {
+    main.innerHTML = '<div class="no-results">🔍 Sonuç bulunamadı.</div>'; return;
+  }
+
+  if (viewMode === 'table') renderTable(data, main);
+  else renderGrid(data, main);
+}
+
+function renderTable(data, main) {
+  /* group by tree */
+  const byTree = {};
+  data.forEach(sk => { (byTree[sk.tree] = byTree[sk.tree]||[]).push(sk); });
+
+  main.innerHTML = '';
+  Object.entries(byTree).forEach(([tree, skills]) => {
+    const sec = document.createElement('div');
+    sec.className = 'tree-section';
+    sec.innerHTML = `<div class="section-hdr">
+      <span class="section-label">${tree}</span>
+      <span class="section-count">${skills.length} skill</span>
+    </div>`;
+
+    const tbl = document.createElement('table');
+    tbl.className = 'skill-table';
+    tbl.innerHTML = `<thead><tr>
+      <th class="th-icon">İkon</th>
+      <th>Skill Adı</th>
+      <th>Tür</th>
+      <th>Lv / Pts</th>
+      <th>MP</th>
+      <th>Cooldown</th>
+      <th>Cast</th>
+      <th title="Buff/debuff etkisinin aktif kaldığı süre. ~ = tahmini">Süre</th>
+    </tr></thead>`;
+
+    const tbody = document.createElement('tbody');
+    skills.forEach(sk => {
+      const tr = document.createElement('tr');
+      const cc = cdColor(sk.cd);
+      tr.innerHTML = `
+        <td class="td-icon"><span>${icon(sk)}</span></td>
+        <td><div class="sn">${sk.n}</div><div class="sd">${sk.d}</div></td>
+        <td><span class="type-tag ${tagClass(sk.tag)}">${tagLabel(sk.tag)}</span></td>
+        <td style="font-size:11px;color:var(--muted)">${fmtLv(sk)}</td>
+        <td style="font-size:12px;font-variant-numeric:tabular-nums">${fmtMP(sk.mp)}</td>
+        <td><span class="cd-val ${cc}">${fmtCD(sk.cd)}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${fmtCT(sk.ct)}</td>
+        <td style="font-size:12px;font-variant-numeric:tabular-nums">${fmtDU(sk)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    sec.appendChild(tbl);
+    main.appendChild(sec);
+  });
+}
+
+function renderGrid(data, main) {
+  const byTree = {};
+  data.forEach(sk => { (byTree[sk.tree] = byTree[sk.tree]||[]).push(sk); });
+  main.innerHTML = '';
+  Object.entries(byTree).forEach(([tree, skills]) => {
+    const sec = document.createElement('div');
+    sec.className = 'tree-section';
+    sec.innerHTML = `<div class="section-hdr">
+      <span class="section-label">${tree}</span>
+      <span class="section-count">${skills.length} skill</span>
+    </div>`;
+    const grid = document.createElement('div');
+    grid.className = 'skill-grid';
+    skills.forEach(sk => {
+      const cc = cdColor(sk.cd);
+      const card = document.createElement('div');
+      card.className = 'scard';
+      card.innerHTML = `
+        <div class="icon-wrap">${icon(sk)}</div>
+        <div class="card-body">
+          <span class="type-tag ${tagClass(sk.tag)}">${tagLabel(sk.tag)}</span>
+          <div class="card-name">${sk.n}</div>
+          <div class="card-desc">${sk.d}</div>
+          <div class="card-stats">
+            <span class="stat-pill"><span class="label">Lv</span><span class="val">${fmtLv(sk)}</span></span>
+            ${sk.mp > 0 ? `<span class="stat-pill"><span class="label">MP</span><span class="val">${sk.mp}</span></span>` : ''}
+            <span class="stat-pill ${cc}"><span class="label">CD</span><span class="val">${fmtCD(sk.cd)}</span></span>
+            ${sk.ct > 0 ? `<span class="stat-pill"><span class="label">Cast</span><span class="val">${fmtCT(sk.ct)}</span></span>` : ''}
+            ${DUR[sk.n] ? `<span class="stat-pill"><span class="label">Süre</span><span class="val">${fmtDU(sk)}</span></span>` : ''}
+          </div>
+        </div>`;
+      grid.appendChild(card);
+    });
+    sec.appendChild(grid);
+    main.appendChild(sec);
+  });
+}
+
+/* ── CSV EXPORT ── */
+function exportCSV() {
+  const data = SKILLS[activeClass].filter(sk =>
+    (activeTree === 'ALL' || sk.tree === activeTree) && matches(sk)
+  );
+  const cls = activeClass.charAt(0).toUpperCase() + activeClass.slice(1);
+  const tree = activeTree === 'ALL' ? 'Tum' : activeTree.replace(/\s+/g,'_');
+
+  function csvCell(v) {
+    const s = String(v ?? '');
+    return (s.includes(',') || s.includes('"') || s.includes('\n'))
+      ? '"' + s.replace(/"/g,'""') + '"'
+      : s;
+  }
+  function fmtLvCsv(sk) {
+    if (sk.lv !== null) return sk.lv;
+    if (sk.pts !== null) return sk.pts;
+    return '';
+  }
+  function tagLabelPlain(tag) {
+    const m = {fire:'Ateş',ice:'Buz',lightning:'Şimşek',heal:'İyileşme',
+               buff:'Buff',debuff:'Debuff',passive:'Pasif',atk:'Aktif'};
+    return m[tag] || tag;
+  }
+
+  const rows = [['Sınıf','Ağaç','Skill Adı','Tür','Lv/Pts','MP','Cooldown (s)','Cast (s)','Açıklama']];
+  data.forEach(sk => {
+    rows.push([
+      cls,
+      sk.tree,
+      sk.n,
+      tagLabelPlain(sk.tag),
+      fmtLvCsv(sk),
+      sk.mp > 0 ? sk.mp : 0,
+      sk.cd > 0 ? sk.cd : 0,
+      sk.ct > 0 ? sk.ct : 0,
+      sk.d
+    ].map(csvCell));
+  });
+
+  const bom = '﻿';
+  const csv = bom + rows.map(r => r.join(',')).join('\r\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `KO_Skills_${cls}_${tree}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ── EVENTS ── */
+document.querySelectorAll('.ctab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.ctab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeClass = btn.dataset.c;
+    activeTree = 'ALL';
+    buildTreeNav(activeClass);
+    renderSkills();
+  });
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  searchQ = e.target.value.toLowerCase().trim();
+  renderSkills();
+});
+
+document.getElementById('vgrid').addEventListener('click', () => {
+  viewMode = 'grid';
+  document.getElementById('vgrid').classList.add('active');
+  document.getElementById('vtable').classList.remove('active');
+  renderSkills();
+});
+document.getElementById('vtable').addEventListener('click', () => {
+  viewMode = 'table';
+  document.getElementById('vtable').classList.add('active');
+  document.getElementById('vgrid').classList.remove('active');
+  renderSkills();
+});
+
+document.getElementById('csvBtn').addEventListener('click', exportCSV);
+
+/* ── INIT ── */
+document.getElementById('status').remove ? document.getElementById('status') : null;
+buildTreeNav(activeClass);
+renderSkills();
+</script>
+</body>
+</html>

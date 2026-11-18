@@ -78,6 +78,16 @@ class TelegramCard(Card):
             "• yeniden giriş adımları ve hatalar\n\n"
             "OTP isteme ve komut yanıtları bu tikten bağımsız HER ZAMAN gönderilir.")
         self.add(self.notify_check)
+
+        self.soft_notify_check = QCheckBox("Soft Bildirim", self)
+        self.soft_notify_check.setToolTip(
+            "Açıkken Telegram'a yalnızca şu bildirimler gider:\n"
+            "• OTP aşamasına geçildiğinde uyarı\n"
+            "• OTP isteği\n"
+            "• Captcha kullanıcıdan istendiğinde\n"
+            "• Oyuna girildi + ekran görüntüsü\n\n"
+            "Tüm ara durum mesajları ve ekran görüntüleri bastırılır.")
+        self.add(self.soft_notify_check)
         self.add(hint_label(
             "Komutlar Telegram'daki Menü düğmesinde ve sohbetin altındaki düğmelerde: "
             "/oyunagir, /durum, /log, /durdur, /panik, /yardim. OTP istenince bot "
@@ -88,6 +98,7 @@ class TelegramCard(Card):
         opts = store.options
         self.token_edit.setText(store.get_secret("telegram_token"))
         self.notify_check.setChecked(bool(opts.get("telegram_notify", True)))
+        self.soft_notify_check.setChecked(bool(opts.get("telegram_soft_notify", False)))
         self._chat_name = str(opts.get("telegram_chat_name", ""))
 
         self.connect_button.clicked.connect(self._connect)
@@ -96,6 +107,8 @@ class TelegramCard(Card):
         self.test_button.clicked.connect(self._test)
         self.notify_check.toggled.connect(
             lambda v: store.save_options(telegram_notify=bool(v)))
+        self.soft_notify_check.toggled.connect(
+            lambda v: store.save_options(telegram_soft_notify=bool(v)))
         service.status.connect(self._on_status)
         service.paired.connect(self._on_paired)
 
@@ -106,6 +119,9 @@ class TelegramCard(Card):
     # ------------------------------------------------------------ olaylar
     def notify_enabled(self) -> bool:
         return self.notify_check.isChecked()
+
+    def soft_notify_enabled(self) -> bool:
+        return self.soft_notify_check.isChecked()
 
     def _connect(self):
         token = self.token_edit.text().strip()

@@ -18,7 +18,7 @@ class CalibrationRegion:
     """Tek bir kayıtlı bölge: dikdörtgen + referans renk (veya şablon görüntü)."""
 
     def __init__(self, name, rect=None, ref_color=None, ratio_full=1.0,
-                 template_b64="", saved=False, bar_geom=None):
+                 template_b64="", saved=False, bar_geom=None, skills_ok=False):
         self.name = name
         self.rect = tuple(int(v) for v in rect) if rect else None
         self.ref_color = tuple(int(v) for v in ref_color) if ref_color else None
@@ -29,6 +29,8 @@ class CalibrationRegion:
         # tumdengelimle yapilir; None ise eski tumevarim yolu kullanilir.
         # Eski profillerde yoktur -> None -> hicbir sey bozulmaz.
         self.bar_geom = bar_geom
+        # Yalnız skill bar: kayıt sırasında skiller okunabildi mi ("Skill oku" butonu).
+        self.skills_ok = bool(skills_ok)
         self._template_cache = None
 
     # ------------------------------------------------------------------ JSON
@@ -41,6 +43,8 @@ class CalibrationRegion:
             data["bar_geom"] = self.bar_geom.to_list()
         if self.template_b64:
             data["template_b64"] = self.template_b64
+        if self.skills_ok:
+            data["skills_ok"] = True
         return data
 
     @classmethod
@@ -54,6 +58,7 @@ class CalibrationRegion:
             template_b64=data.get("template_b64", ""),
             saved=bool(data.get("rect")),
             bar_geom=BarGeometry.from_list(data.get("bar_geom")),
+            skills_ok=bool(data.get("skills_ok")),
         )
 
     # ------------------------------------------------------------------ şablon

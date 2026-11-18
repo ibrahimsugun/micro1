@@ -1,0 +1,75 @@
+﻿Sınıf,Ağaç,Skill Adı,Tür,Lv/Pts,MP,Cooldown (s),Cast (s),Süre (s),Süre Kesin,Açıklama
+Warrior,Basic,Stroke,Aktif,1,2,0.5,0,,,%70 hasar
+Warrior,Basic,Sprint,Buff,1,5,6,0,15,tahmini,Hızı geçici artırır
+Warrior,Basic,Whipping,Buff,1,5,30,0,15,tahmini,Hızı geçici artırır
+Warrior,Basic,Determination,Buff,1,5,60,0,30,evet,30s fiziksel hasar +%30
+Warrior,Basic,Belief,Buff,1,5,60,0,30,evet,30s büyü hasarı +%30
+Warrior,Basic,Slash,Aktif,3,4,3.1,0,,,%120 hasar
+Warrior,Basic,Crash,Aktif,5,4,3.1,0,,,İsabet şansı 1.5× artar
+Warrior,Basic,Defense,Buff,7,4,10,0,30,tahmini,Savunmayı geçici artırır
+Warrior,Basic,Piercing,Aktif,9,8,3.1,0,,,%120 hasar + 50 ek hasar
+Warrior,Basic,Anger Explosion,Aktif,50,0,30,0,,,Öfke doluyken AoE hasar
+Warrior,Attack,Hash,Aktif,0,10,3.1,0,,,+30 savunma yok sayan hasar
+Warrior,Attack,Hoodwink,Aktif,5,30,0.5,0,,,%150 hasar
+Warrior,Attack,Shear,Aktif,10,20,3.1,0,,,+50 savunma yok sayan hasar
+Warrior,Attack,Pierce,Aktif,15,60,0.5,0,,,%100 kaçırmasız hasar
+Warrior,Attack,Leg Cutting,Aktif,20,84,5.1,0,5,tahmini,Düşmanı yavaşlatır
+Warrior,Attack,Carving,Aktif,25,90,0.5,0,,,%200 hasar
+Warrior,Attack,Sever,Aktif,30,40,3.1,0,,,+100 savunma yok sayan hasar
+Warrior,Attack,Prick,Aktif,35,120,0.5,0,,,%150 kaçırmasız hasar
+Warrior,Attack,Multiple Shock,Aktif,40,60,3.1,0,,,%150 hasar + 50 ek hasar
+Warrior,Attack,Cleave,Aktif,45,150,0.5,0,,,%250 hasar
+Warrior,Attack,Mangling,Aktif,50,60,3.1,0,,,+150 savunma yok sayan hasar
+Warrior,Attack,Thrust,Aktif,55,200,0.5,0,,,%200 kaçırmasız hasar
+Warrior,Attack,Sword Aura,Aktif,57,250,0.5,0,,,%250 kaçırmasız + 100 ek hasar
+Warrior,Attack,Sword Dancing,Aktif,60,300,0.5,0,,,%250 kaçırmasız + 150 ek hasar
+Warrior,Attack,Howling Sword,Aktif,70,400,0.8,0,,,%300 kaçırmasız + 200 ek hasar
+Warrior,Attack,Blooding,Aktif,75,350,21,0,20,evet,%200 + 1000 hasar/20s bleeding
+Warrior,Attack,Hell Blade,Aktif,80,400,0.8,0,,,%300 kaçırmasız + 350 ek hasar
+Warrior,Defense,Hinder,Pasif,5,0,0,0,,,[Pasif] Savunma +%10 (kalkan ile artı)
+Warrior,Defense,Resist,Pasif,10,0,0,0,,,[Pasif] Tüm direniş +30
+Warrior,Defense,Arrest,Pasif,15,0,0,0,,,[Pasif] Savunma +%15 (kalkan ile artı)
+Warrior,Defense,Endure,Pasif,20,0,0,0,,,[Pasif] Tüm direniş +60
+Warrior,Defense,Binding,Buff,30,30,6.5,0,,,Canavarı kendine saldırtır
+Warrior,Defense,Bulwark,Pasif,35,0,0,0,,,[Pasif] Savunma +%20 (kalkan ile artı)
+Warrior,Defense,Immunity,Pasif,40,0,0,0,,,[Pasif] Tüm direniş +90
+Warrior,Defense,Provoke,Buff,45,60,300,1.5,,,Alan içi canavarları üzerine çeker
+Warrior,Defense,Descent,Buff,50,50,9.1,0,,,Parti üyesine ışınlanır
+Warrior,Defense,Evading,Pasif,55,0,0,0,,,[Pasif] Savunma +%25 (kalkan ile artı)
+Warrior,Defense,Sacrifice,İyileşme,60,180,60,0,,,10000 HP harcayarak parti üyesine 10000 HP verir
+Warrior,Defense,Iron Skin,Pasif,70,0,10.1,0,,,[Pasif] Savunma +%30 (kalkan ile artı)
+Warrior,Defense,Wall Of Iron,Buff,75,250,20,0,10,evet,"10s savunma ×3, hız −%50"
+Warrior,Defense,Iron Body,Pasif,80,0,10.1,0,,,[Pasif] Savunma +%40 (kalkan ile artı)
+Warrior,Passion,Gain,Buff,5,10,9.1,0,120,tahmini,STR +15
+Warrior,Passion,Wink,Aktif,8,45,0.5,0,,,%150 hasar
+Warrior,Passion,Rise,Buff,10,50,4.5,0,120,tahmini,HP +10
+Warrior,Passion,Pain Killer,Aktif,15,60,0.5,0,,,%100 hasar
+Warrior,Passion,Cutting,Aktif,18,90,0.5,0,,,%100 kaçırmasız hasar
+Warrior,Passion,Outrage,Buff,20,60,60,0,10,evet,10s hasar MP'den karşılanır
+Warrior,Passion,Blade Of Hate,Aktif,25,100,11.2,0,,,Uzaktan kılıç saldırısı
+Warrior,Passion,Shock,Aktif,28,135,0.5,0,,,Savunma yok sayan saldırı
+Warrior,Passion,Restoration,Buff,30,105,60,0,60,tahmini,HP rejenerasyonu geçici hızlanır
+Warrior,Passion,Blaze Killer,Buff,30,0,6.5,0,,,200 HP → 400 MP dönüşümü
+Warrior,Passion,Wind,Aktif,33,60,3.1,0,,,+100 savunma yok sayan ek hasar
+Warrior,Passion,Blade Of Heaven,Aktif,35,300,11.2,0,,,Uzaktan kılıç saldırısı (güçlü)
+Warrior,Passion,Rage,Aktif,38,180,0.5,0,,,%150 kaçırmasız hasar
+Warrior,Passion,Return To Life,Buff,40,500,5.1,0,,,500 MP → 250 HP dönüşümü
+Warrior,Passion,Blaze,Aktif,43,90,3.1,0,,,%150 + 50 ek hasar
+Warrior,Passion,Regeneration,Buff,50,210,60,0,60,tahmini,HP rejenerasyonu hızlanır (gelişmiş)
+Warrior,Passion,Hate,Aktif,53,90,3.1,0,,,+150 savunma yok sayan ek hasar
+Warrior,Passion,Frenzy,Buff,55,150,60,0,20,evet,20s hasar MP'den karşılanır
+Warrior,Passion,Killer,Aktif,58,300,0.5,0,,,%200 kaçırmasız hasar
+Warrior,Passion,Echo,Aktif,60,375,0.5,0,,,%200 kaçırmasız + 100 ek hasar
+Warrior,Passion,Blade Of Hell,Aktif,60,400,11.2,0,,,Yakında %250 AoE hasar
+Warrior,Passion,Berserker,Buff,70,250,10.1,0,20,evet,"20s saldırı +%20, savunma −300"
+Warrior,Passion,Berserk Echo,Aktif,75,500,11.2,0,,,Yakında %300 AoE hasar
+Warrior,Passion,Hp Booster,Buff,80,200,40,0,30,tahmini,Oturur gibi HP yeniler
+Warrior,Passion,Battle Cry,Buff,83,1000,0,1,60,tahmini,Parti STR dışı stat +15
+Warrior,Passion,Cry Echo,Aktif,83,500,0.8,0,,,%300 kaçırmasız + 200 ek (Battle Cry ile)
+Warrior,Master,Boldness,Pasif,0,0,0,0,,,[Pasif] HP<%30 iken savunma +%20
+Warrior,Master,Scream,Aktif,2,300,10.1,0,,,"%250 kaçırmasız + 150 ek, geçici dondurur"
+Warrior,Master,Absoluteness,Pasif,5,0,0,0,,,[Pasif] Tüm saldırı hasarı −%10
+Warrior,Master,Matchless,Pasif,10,0,0,0,,,[Pasif] Alınan tüm hasar −%15
+Warrior,Master,Exceed Break,Aktif,15,400,60,0,,,"%200 kaçırmasız, item durabilite −1000 şansı"
+Warrior,Master,Shock Stun,Aktif,20,250,30,0,,,%200 hasar + 3s sersemletme
+Warrior,Master,Inevitable Muderus,Buff,23,500,13,0,10,evet,10s menzil +1m

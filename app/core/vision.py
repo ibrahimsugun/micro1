@@ -18,6 +18,8 @@ from ..constants import (
     BAR_BAND_MIN_ROWS,
     BAR_COLUMN_EMPTY_FRACTION,
     BAR_DARK_VALUE_MAX,
+    BAR_BLUE_HUE,
+    BAR_HUE_SPREAD_MAX,
     BAR_LIT_SAT_MIN,
     BAR_LIT_VALUE_MIN,
     COLOR_TOLERANCE,
@@ -466,6 +468,26 @@ def bar_percent_by_empty(img, geom=None, dark_max=BAR_DARK_VALUE_MAX,
     return max(0.0, min(100.0, (1.0 - float(empty.mean())) * 100.0))
 
 
+MP_LIT_COLUMN_FRACTION = 0.50   # sütunun bu oranı ışıklıysa (doygun+parlak) dolu
+
+
+def bar_percent_by_lit(img, geom=None, column_fraction=MP_LIT_COLUMN_FRACTION) -> float:
+    """Bar doluluğu (0-100) - DOLU (doygun + parlak) sütunların oranından.
+
+    MP barı için: boş kısmı tam siyah değil GRİ ve üstünde beyaz "639/2532"
+    yazısı duruyor. Boşluktan sayınca beyaz yazı "dolu" sayılıp okuma şişiyordu
+    (%25 MP -> %37-45). Yazı ve gri boşluk DOYGUNSUZ olduğu için burada
+    kendiliğinden elenir; ton sınırı yok, yani bar rengi değişse de çalışır.
+    """
+    band = geom.crop(img) if geom is not None else img
+    if band is None or band.size == 0:
+        return 0.0
+    _hue, sat, val = _bgr_to_hsv(band)
+    lit = (sat >= BAR_LIT_SAT_MIN) & (val >= BAR_LIT_VALUE_MIN)
+    cols = lit.mean(axis=0) >= float(column_fraction)
+    return max(0.0, min(100.0, float(cols.mean()) * 100.0))
+
+
 def bar_hue(img, geom=None):
     """Barin DOLU kismindaki baskin ton (0-180); okunamiyorsa None.
 
@@ -520,14 +542,58 @@ def band_row_present(img, geom, min_fraction=0.90) -> bool:
     band = geom.crop(img) if geom is not None else img
     if band is None or band.size == 0:
         return False
-    arr = band[:, :, :3].astype(np.int16)
+    # int32: (max - min) * 255, canlı renkte (fark > 128) int16'yı taşırıyordu;
+    # parlak kırmızı bar "ışıklı" sayılmıyor, üye yok görünüyordu.
+    arr = band[:, :, :3].astype(np.int32)
     maxc = arr.max(axis=2)
     minc = arr.min(axis=2)
     sat = np.where(maxc > 0, (maxc - minc) * 255 // np.maximum(maxc, 1), 0)
     lit = (sat >= BAR_LIT_SAT_MIN) & (maxc >= BAR_LIT_VALUE_MIN)
     dark = maxc <= BAR_DARK_VALUE_MAX
     known = float(np.count_nonzero(lit | dark)) / float(maxc.size)
-    return known >= float(min_fraction)
+    if known < float(min_fraction):
+        return False
+    if not _bar_shaped(band, lit, dark, img):
+        return False
+    # Düz renkli çimen "soldan dolan tek renk" testini geçebiliyor (partiden
+    # çıkan üyenin boş satırı). Bar yatayda PÜRÜZSÜZDÜR, oyun dünyası dokulu:
+    # ölçülen pürüzlülük üyelerde 0.6-2.0, çimen/zeminde 3.5-5.9.
+    roughness = float(np.abs(np.diff(maxc, axis=1)).mean()) if maxc.shape[1] > 1 else 0.0
+    return roughness <= BAR_SMOOTH_MAX
+
+
+def _bar_shaped(band, lit, dark, row_img):
+    """Işıklı/karanlık bant gerçekten bir HP barı mı (oyun dünyası değil mi)?
+
+    Doygun çim, gökyüzü, efekt ya da siyah bir alan "ışıklı ya da karanlık"
+    testini geçebiliyor; 8 kişilik partide boş 8. satır üye sanılıyordu.
+    Gerçek bar üç şeyle ayrılır:
+      1. SOLDAN DOLAR: ilk ışıksız sütundan sonra yeniden ışıklı sütun olmaz.
+      2. TEK RENK: ışıklı kısmın tonu dağılmaz; mavi değildir (mavi = MP).
+      3. Tamamen karanlıksa (ölü üye) satırda yine de ad yazısı / simge vardır;
+         satırın tamamı siyahsa üye yoktur.
+    """
+    cols_lit = lit.mean(axis=0) > 0.6
+    if cols_lit.any():
+        if not cols_lit.all():
+            first_gap = int(np.argmin(cols_lit))
+            if float(cols_lit[first_gap:].mean()) > 0.05:
+                return False
+        hue_img, _s, _v = _bgr_to_hsv(band)
+        hue = hue_img[lit].astype(np.float64) * (np.pi / 90.0)
+        r = float(np.hypot(np.cos(hue).mean(), np.sin(hue).mean()))
+        spread = np.degrees(np.sqrt(-2.0 * np.log(max(r, 1e-9)))) / 2.0  # OpenCV ton birimi
+        if spread > BAR_HUE_SPREAD_MAX:
+            return False
+        mean_h = (np.degrees(np.arctan2(np.sin(hue).mean(), np.cos(hue).mean())) / 2.0) % 180.0
+        if BAR_BLUE_HUE[0] <= mean_h <= BAR_BLUE_HUE[1]:
+            return False
+        return True
+    # Hiç ışıklı sütun yok: ölü üye mi, siyah alan mı? Satırın geri kalanında
+    # yazı/simge (parlak ya da renkli piksel) aranır.
+    _h, s_img, v_img = _bgr_to_hsv(row_img)
+    marks = (v_img >= 120) | ((s_img >= 80) & (v_img >= 70))
+    return float(marks.mean()) >= 0.02
 
 
 def bar_state(img, geom=None, tolerance=HP_STATE_HUE_TOLERANCE):
@@ -558,7 +624,10 @@ def _longest_run_len(mask) -> int:
     return int((ends - starts).max()) if starts.size else 0
 
 
-def detect_bar_geometry(img, ref_color=None):
+MP_DETECT_ROW_RUN = 0.08   # MP: bar %10'a kadar düşükken de yeri bulunabilsin
+
+
+def detect_bar_geometry(img, ref_color=None, row_run=None):
     """Bolge goruntusunden barin yerini cikarir. YALNIZ kalibrasyonda calisir.
 
     Kaydedilen sey "kirmizi ne kadar yer kapliyor" (oran) DEGIL, "bar nerede"
@@ -596,7 +665,7 @@ def detect_bar_geometry(img, ref_color=None):
     #    Oran yerine kosu uzunlugu kullanilir; boylece kullanici cerceveyi genis
     #    cizse de (bolgenin yarisi oyun dunyasi olsa da) ve can dusuk olsa da
     #    bar satirlari bulunur. Yazi kosuyu boler, bu yuzden esik yuksek degil.
-    need = max(8, int(w * BAR_DETECT_ROW_RUN))
+    need = max(8, int(w * (BAR_DETECT_ROW_RUN if row_run is None else row_run)))
     runs = np.fromiter((_longest_run_len(fill[y]) for y in range(h)),
                        dtype=np.int32, count=h)
     ry0, ry1 = _longest_run(runs >= need)
@@ -653,3 +722,56 @@ def detect_bar_geometry(img, ref_color=None):
         return None
 
     return BarGeometry(cx0 / float(w), cx1 / float(w), by0 / float(h), by1 / float(h))
+
+
+# --------------------------------------------------- parti satırı (kayıt)
+BAR_SMOOTH_MAX = 3.0         # parti barı yatay pürüzlülük sınırı (V farkı ort.); üstü = oyun dünyası
+PARTY_FULL_EDGE_COLS = 3    # dolu barın ucundaki siyah kontur en fazla bu kadar sütun
+
+
+def detect_party_bar(row_img, ref_color=None):
+    """Tek parti satırında HP barının yeri ve barın TAM DOLU olup olmadığı.
+
+    detect_bar_geometry'nin zarfı karanlık sütunları da "bar" sayar; parti
+    satırında barın sağındaki koyu çerçeve ve ▲▼ ok tuşları bu yüzden bara
+    katılıyordu (tam canlı üye %89 okunuyor, satır "üye değil" sanılıyordu).
+    Burada yatay sınır yalnız IŞIKLI (dolu) kesintisiz koşudan alınır. Barın
+    gerçek sağ ucu ancak can TAM DOLUYKEN görünür: koşu bittikten hemen sonra
+    karanlık (boşalmış bar) değil çerçeve geliyorsa bar tam doludur.
+
+    Dönüş: (BarGeometry, tam_dolu) ya da None.
+    """
+    geom = (detect_bar_geometry(row_img, ref_color)
+            or detect_bar_geometry(row_img, None))
+    if geom is None:
+        return None
+    h, w = row_img.shape[:2]
+    y0 = int(round(geom.y0f * h))
+    y1 = max(y0 + 1, int(round(geom.y1f * h)))
+    band = row_img[y0:y1, :, :3].astype(np.int32)
+    maxc = band.max(axis=2)
+    minc = band.min(axis=2)
+    sat = np.where(maxc > 0, (maxc - minc) * 255 // np.maximum(maxc, 1), 0)
+    lit_cols = ((sat >= BAR_LIT_SAT_MIN) & (maxc >= BAR_LIT_VALUE_MIN)).mean(axis=0) > 0.6
+    dark_cols = (maxc <= BAR_DARK_VALUE_MAX).mean(axis=0) > 0.6
+
+    # Barın soldan başlayan ışıklı koşusu (sol ucu kayıtlı zarfın yakınında)
+    start = int(round(geom.x0f * w))
+    lo = max(0, start - 3)
+    # Çerçevenin tek piksellik parıltısı da "ışıklı" görünebilir: en az 8
+    # sütunluk ilk koşu bar sayılır.
+    x0 = x1 = None
+    starts, ends = _runs(lit_cols)
+    for a, b in zip(starts, ends):
+        if b - a >= 8 and lo <= a <= start + 4:
+            x0, x1 = int(a), int(b)
+            break
+    if x0 is None:
+        return None
+    # Dolu barın ucunda 1-2 px siyah iç kontur vardır; ardından çerçeve gelir.
+    # Daha uzun karanlık koşu = barın boşalmış kısmı (can tam değil).
+    gap = 0
+    while x1 + gap < w and dark_cols[x1 + gap]:
+        gap += 1
+    full = gap <= PARTY_FULL_EDGE_COLS and x1 + gap < w
+    return BarGeometry(x0 / float(w), x1 / float(w), geom.y0f, geom.y1f), full

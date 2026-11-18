@@ -1,0 +1,99 @@
+﻿Sınıf,Ağaç,Skill Adı,Tür,Lv/Pts,MP,Cooldown (s),Cast (s),Süre (s),Süre Kesin,Açıklama
+Mage,Basic,Stroke,Aktif,1,2,0.5,0,,,%70 hasar
+Mage,Basic,Flash,Aktif,1,4,4.3,1.5,,,Sihirli şok saldırısı
+Mage,Basic,Whipping,Buff,1,5,30,0,15,tahmini,Hızı geçici artırır
+Mage,Basic,Determination,Buff,1,5,60,0,30,evet,30s fiziksel hasar +%30
+Mage,Basic,Belief,Buff,1,5,60,0,30,evet,30s büyü hasarı +%30
+Mage,Basic,Shiver,Aktif,3,5,4.3,1.5,,,Belirli süre aralıklı saldırı
+Mage,Basic,Summon Friend,Buff,4,5,0,1.5,,,Parti üyesini yanına çeker
+Mage,Basic,Flame,Ateş,5,5,4.3,1.5,,,Sihirli şok saldırısı (güçlü)
+Mage,Basic,Cold Wave,Buz,7,7,4.3,1.5,,,Yavaşlatan buz saldırısı
+Mage,Basic,Spark,Şimşek,9,15,4.3,1.5,,,Büyü etkisizleştiren şimşek saldırısı
+Mage,Basic,Magic Blade,Aktif,9,10,0.5,0,,,%90 hasar
+Mage,Basic,Gate,Buff,15,30,10,1.5,,,Ölüm noktasına ışınlanır
+Mage,Basic,Escape,Buff,35,400,60,1.5,,,Tüm partiyi ışınlar
+Mage,Basic,Anger Explosion,Aktif,50,0,30,0,,,Öfke doluyken AoE hasar
+Mage,Fire,Burn,Ateş,3,20,0,1,,,Kaçırmasız alev saldırısı
+Mage,Fire,Resist Fire,Buff,6,15,0,1.5,600,tahmini,Alev direnişi +20
+Mage,Fire,Blaze,Ateş,9,30,5.3,1.5,,,Belirli süre alev hasarı
+Mage,Fire,Fire Ball,Ateş,15,50,4.3,1.5,,,Uzaktan ateş topu
+Mage,Fire,Ignition,Ateş,18,60,0,1,,,Alev + ek hasar/süre
+Mage,Fire,Endure Fire,Buff,24,50,0,1.5,600,tahmini,Alev direnişi +50
+Mage,Fire,Fire Spear,Ateş,27,80,4.3,1.5,,,Uzaktan ateş mızrağı
+Mage,Fire,Fire Burst,Ateş,33,150,1,1.5,,,Patlayıcı alev patlaması
+Mage,Fire,Fire Blast,Ateş,35,150,4.3,1.5,,,Uzaktan alev patlaması
+Mage,Fire,Hell Fire,Ateş,39,150,4.3,1.5,,,Belirli süre cehennem alevi
+Mage,Fire,Fire Blade,Ateş,42,100,0,0,,,Ek alev hasarlı değnek saldırısı
+Mage,Fire,Specter Of Fire,Ateş,43,75,0,1,,,Kaçırmasız alev büyüsü
+Mage,Fire,Inferno,Ateş,45,200,15.3,1.5,,,"Belirli alana cehennem ateşi, 15.3s CD"
+Mage,Fire,Immunity Fire,Buff,48,80,0,1.5,600,tahmini,Alev direnişi +80
+Mage,Fire,Pillar Of Fire,Ateş,51,160,5.3,1.5,,,Büyük alev sütunu
+Mage,Fire,Fire Thorn,Ateş,54,220,6,1.5,,,Alev hasarı + HP emme (PvP)
+Mage,Fire,Manes Of Fire,Ateş,56,95,0,1,,,Kaçırmasız alev büyüsü (güçlü)
+Mage,Fire,Fire Impact,Ateş,57,220,20.3,1.5,,,"Güçlü alev + kısa süreli dot, 20.3s CD"
+Mage,Fire,Supernova,Ateş,60,400,15.3,1.5,,,"Patlayan süpernova, 15.3s CD"
+Mage,Fire,Incineration,Ateş,70,390,21.3,1.1,,,"Alev meteor, 21.3s CD"
+Mage,Fire,Meteor Fall,Ateş,70,600,18.3,1.3,,,"Alan alev meteor yağmuru, 18.3s CD"
+Mage,Fire,Fire Staff,Ateş,72,300,0,0,,,Ek alev hasarlı değnek (güçlü)
+Mage,Fire,Fire Armor,Ateş,75,250,120,1.5,30,tahmini,"Saldırıya alev reflex + dot, 120s CD"
+Mage,Fire,Vampiric Fire,Ateş,80,350,60,1.5,,,"Alev + HP emme ateş topu (PvP), 60s CD"
+Mage,Fire,Igzination,Ateş,80,390,15,1.1,,,"Alev meteor (alternatif), 15s CD"
+Mage,Ice,Freeze,Buz,3,20,0,1.5,,,Kaçırmasız buz saldırısı
+Mage,Ice,Resist Cold,Buff,6,15,0,1.5,600,tahmini,Buz direnişi +20
+Mage,Ice,Chill,Buz,9,30,5.3,1.5,,,Buz dot + yavaşlatma şansı
+Mage,Ice,Frozen Armor,Buff,12,40,0,1.5,60,tahmini,Savunmayı artırır
+Mage,Ice,Ice Arrow,Buz,15,50,4.3,1.5,,,Uzaktan buz oku + yavaşlatma
+Mage,Ice,Solid,Buz,18,60,0,1.5,,,Uzaktan buz + yavaşlatma
+Mage,Ice,Endure Cold,Buff,24,50,0,1.5,600,tahmini,Buz direnişi +50
+Mage,Ice,Ice Orb,Buz,27,80,4.3,1.5,,,Uzaktan buz küresi + yavaşlatma
+Mage,Ice,Frozen Shell,Buff,30,80,0,1.5,60,tahmini,Savunmayı artırır (güçlü)
+Mage,Ice,Ice Burst,Buz,33,150,1,1.5,,,Patlayan buz küresi
+Mage,Ice,Ice Blast,Buz,35,150,4.3,1.5,,,Uzaktan buz patlaması
+Mage,Ice,Frostbite,Buz,39,150,4.3,1.5,,,Buz hasarı + yavaşlatma
+Mage,Ice,Frozen Blade,Buz,42,100,0,0,,,Ek buz hasarlı değnek saldırısı
+Mage,Ice,Specter Of Ice,Buz,43,75,0,1,,,Kaçırmasız buz büyüsü
+Mage,Ice,Blizzard,Buz,45,200,15.3,1.5,,,"Alan blizzard + yavaşlatma, 15.3s CD"
+Mage,Ice,Immunity Cold,Buff,48,80,0,1.5,600,tahmini,Buz direnişi +80
+Mage,Ice,Ice Comet,Buz,51,160,5.3,1.5,,,Buz kuyrukluyıldız
+Mage,Ice,Ice Barrier,Buff,54,120,0,1.5,60,tahmini,Savunmayı artırır (en güçlü)
+Mage,Ice,Manes Of Ice,Buz,56,95,0,1,,,Kaçırmasız buz büyüsü (güçlü)
+Mage,Ice,Ice Impact,Buz,57,220,20.3,1.5,,,"Güçlü buz + kısa süreli dot, 20.3s CD"
+Mage,Ice,Frost Nova,Buz,60,400,15.3,1.5,,,"Alan buz patlaması + yavaşlatma, 15.3s CD"
+Mage,Ice,Prismatic,Buz,70,390,21.3,1.1,,,"Dondurulmuş meteor, 21.3s CD"
+Mage,Ice,Ice Storm,Buz,70,600,18.3,1.3,,,"Alan buz meteor fırtınası, 18.3s CD"
+Mage,Ice,Ice Staff,Buz,72,300,0,0,,,Güçlü buz değnek saldırısı + yavaşlatma
+Mage,Ice,Ice Armor,Buz,75,250,120,1.5,30,tahmini,"Saldırıya buz reflex + yavaşlatma, 120s CD"
+Mage,Ice,Freezing Distance,Buz,80,350,60,1.5,,,"Anlık dondurma (HP düşük iken etkili, PvP) 60s"
+Mage,Lightning,Charge,Şimşek,3,20,0,1.5,,,Kaçırmasız şimşek saldırısı
+Mage,Lightning,Resist Lightning,Buff,6,15,0,1.5,600,tahmini,Şimşek direnişi +20
+Mage,Lightning,Counter Spell,Şimşek,9,30,5.3,1.5,,,Şimşek + büyü etkisizleştirme
+Mage,Lightning,Lightning,Şimşek,15,50,4.3,1.5,,,Uzaktan şimşek + büyü etkisizleştirme
+Mage,Lightning,Static Hemisphere,Şimşek,18,60,0,1.5,,,Düşmanın etrafına şimşek küresi
+Mage,Lightning,Endure Lightning,Buff,24,50,0,1.5,600,tahmini,Şimşek direnişi +50
+Mage,Lightning,Thunder,Şimşek,27,80,4.3,1.5,,,Uzaktan şimşek saldırısı
+Mage,Lightning,Thunder Burst,Şimşek,33,150,1,1.5,,,Patlayan şimşek küresi
+Mage,Lightning,Thunder Blast,Şimşek,35,150,4.3,1.5,,,Uzaktan gök gürültüsü patlaması
+Mage,Lightning,Discharge,Şimşek,39,150,4.3,1.5,,,Belirli süre şimşek + büyü etkisizleştirme
+Mage,Lightning,Charged Blade,Şimşek,42,100,0,0,,,Ek şimşek hasarlı değnek saldırısı
+Mage,Lightning,Specter Of Thunder,Şimşek,43,75,0,1,,,Kaçırmasız şimşek büyüsü
+Mage,Lightning,Thundercloud,Şimşek,45,200,15.3,1.5,,,"Gök gürültüsü bulutu çağırır, 15.3s CD"
+Mage,Lightning,Immunity Lightning,Buff,48,80,0,1.5,600,tahmini,Şimşek direnişi +80
+Mage,Lightning,Static Orb,Şimşek,51,160,5.3,1.5,,,Şimşek küresi fırlatır
+Mage,Lightning,Static Thorn,Şimşek,54,220,6,1.5,,,Şimşek hasarı + HP emme (PvP)
+Mage,Lightning,Manes Of Thunder,Şimşek,56,95,0,1,,,Kaçırmasız şimşek büyüsü (güçlü)
+Mage,Lightning,Thunder Impact,Şimşek,57,220,20.3,1.5,,,"Güçlü elektrik + kısa süreli dot, 20.3s CD"
+Mage,Lightning,Static Nova,Şimşek,60,400,15.3,1.5,,,"Büyük şimşek patlaması, 15.3s CD"
+Mage,Lightning,Light Shock,Şimşek,62,400,180,1.5,3,tahmini,"Işık şokuyla geçici körlük (PvP), 180s CD"
+Mage,Lightning,Stun Cloud,Şimşek,70,390,21.3,1.1,,,"Elektrik yüklü meteor, 21.3s CD"
+Mage,Lightning,Chain Lightning,Şimşek,70,600,18.3,1.3,,,"Alan şimşek meteor yağmuru, 18.3s CD"
+Mage,Lightning,Light Staff,Şimşek,72,300,0,0,,,Güçlü şimşek değnek + anlık sersemletme
+Mage,Lightning,Lightning Armor,Şimşek,75,250,120,1.5,30,tahmini,"Saldırıya şimşek reflex + sersemletme, 120s CD"
+Mage,Lightning,Blink,Buff,80,100,50,0,,,"20m ışınlanır, 50s CD"
+Mage,Master,Bright Dew,Pasif,0,0,0,0,,,[Pasif] MP<%30 iken MP rejenerasyonu +%20
+Mage,Master,Absolute Power,Buff,2,240,60,0,30,tahmini,"Büyü saldırısı geçici +%30, 60s CD"
+Mage,Master,Absoluteness,Pasif,5,0,0,0,,,[Pasif] Tüm saldırı hasarı −%10
+Mage,Master,Matchless,Pasif,10,0,0,0,,,[Pasif] Alınan tüm hasar −%15
+Mage,Master,Mana Shield,Buff,12,150,80,1.5,30,tahmini,"Hasarın %15'ini MP'den karşılar (×4), 80s CD"
+Mage,Master,Instantly Magic,Buff,15,100,180,0,,,"Bir kez bekleme süresiz büyü atılır, 180s CD"
+Mage,Master,Minor Resist,Debuff,20,450,60,1.3,30,tahmini,Alan düşmanların direnişini −%20 yapar (PvP)
+Mage,Master,Guard Summon,Buff,23,0,60,1,,,"Koruyucu ejderha çağırır, 60s CD"

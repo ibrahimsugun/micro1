@@ -15,6 +15,11 @@ from ..widgets.module_header import ModuleHeader
 from ..widgets.pot_row_widget import PotRowWidget
 
 
+HP_COLOR = "#d93025"      # kırmızı
+MP_COLOR = "#1f4fd8"      # mavi
+MINOR_COLOR = "#14b8c4"   # camgöbeği
+
+
 class GeneralTab(QWidget):
     changed = pyqtSignal()
 
@@ -40,15 +45,15 @@ class GeneralTab(QWidget):
         self.rows = {
             ROW_HP: PotRowWidget(
                 "HP potu", "Kendi HP'n eşiğin altına düşünce pot basılır.",
-                with_page=True, default_threshold=50, parent=box,
+                with_page=True, default_threshold=50, color=HP_COLOR, parent=box,
             ),
             ROW_MP: PotRowWidget(
                 "MP potu", "Kendi MP'n eşiğin altına düşünce pot basılır.",
-                with_page=True, default_threshold=50, parent=box,
+                with_page=True, default_threshold=50, color=MP_COLOR, parent=box,
             ),
             ROW_MINOR: PotRowWidget(
                 "Minör", "Minör için F sayfası yoktur; yalnızca tuş basılır.",
-                with_page=False, default_threshold=70, parent=box,
+                with_page=False, default_threshold=70, color=MINOR_COLOR, parent=box,
             ),
         }
         for index, row in enumerate(self.rows.values()):

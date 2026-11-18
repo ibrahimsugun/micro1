@@ -3,7 +3,20 @@
 Buradaki sayısal değerler anket kararlarıdır; koddan değiştirilmez.
 """
 
-APP_NAME = "Birleşik KO Yardımcısı"
+import os
+
+
+def resource_path(name: str) -> str:
+    """Pakete gömülü salt-okunur bir dosyanın (ör. program.png) tam yolu.
+
+    Nuitka onefile'da modüller geçici açılım klasörüne çıkar; __file__ oraya
+    işaret eder ve program.png kök dizinde bulunur. Geliştirmede proje köküdür.
+    """
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(root, name)
+
+
+APP_NAME = "MSN Micro"
 APP_VERSION = "1.0"
 SINGLE_INSTANCE_MUTEX = "BirlesikKOYardimcisi_TekKopya_Mutex"
 
@@ -62,6 +75,10 @@ LOOP_MS_MAX = 2000
 
 # --- Görüntü işleme ---
 COLOR_TOLERANCE = 30           # referans renge tolerans (kanal başına)
+# Priest sekmesindeki (heal + buff) satırlar skill değil tuş olarak tanımlı;
+# priest heal/buff'larının neredeyse tamamı 1.5 sn cast ettiği için her basış
+# bu kadar "cast" sayılır ve süre boyunca atak durur.
+PRIEST_CAST_MS = 1500
 TARGET_PRESENT_RATIO = 2.0     # target_bar bu oranın üstündeyse hedef var
 PRESENCE_STD_MIN = 8.0         # boş satır / gerçek üye ayrımı (std sapma)
 TEMPLATE_MATCH_THRESHOLD = 0.85  # eski şablon kayıtları için (geriye dönük)
@@ -79,7 +96,22 @@ RPR_TRIGGER_FRACTION = 0.30
 # sabit renkte durur. Bu yüzden referans kayıt anındaki DEĞİŞKEN renk değil,
 # bu SABİT değerdir: yalnız tam yanık (doygun kırmızı) yakalanır, ara
 # dalgalanma (soluk) değil. Kayıt/arka plan hatalarından da bağımsızdır.
-RPR_BURNT_COLOR_BGR = (30, 35, 150)
+#
+# >>> RPR RENGİ — yalnız buradan değiştirilir (tüm RPR ölçümleri bunu kullanır).
+# Güncel değer: kullanıcının 2026-11-18 verdiği yanık kılıç görüntüsünün
+# kırmızı piksellerinin medyanı (HSV ~4, 224, 165).
+# Önceki değer (10 eski örnekten): (30, 35, 150) — geri dönmek için onu yaz.
+RPR_BURNT_COLOR_BGR = (21, 39, 165)
+
+# RPR tetikleme KARARLILIĞI: bir kılıç alanı "yanık" sayılıp çekiç basılması
+# için, yanık kırmızısının o alanda KESİNTİSİZ bu kadar saniye durması VE bu
+# süre içinde oranın belirgin biçimde DEĞİŞMEMESİ (dalgalanmaması) gerekir.
+# Durability düşerken renk dalgalanır; TAM yanınca sabitlenir — yalnız bu sabit
+# durum tetikler. (Bastıktan SONRAKİ tekrar beklemesi ayrı bir süredir: RPR_REPEAT_MS.)
+RPR_STABLE_SECONDS = 5.0
+# Pencere içindeki oran salınımı (en yüksek - en düşük) ratio_full'ün bu katını
+# aşarsa "renk değişiyor" sayılır ve kararlılık sayacı sıfırlanır.
+RPR_STABLE_SWING_FRACTION = 0.5
 SCANNER_FPS = 10.0
 
 # --- Bar tümdengelim ölçümü (renkten BAĞIMSIZ) ---
@@ -92,6 +124,8 @@ BAR_DARK_VALUE_MAX = 60           # parlaklık (V) bunun altındaysa piksel "bo�
 BAR_COLUMN_EMPTY_FRACTION = 0.60  # sütunun bu oranı karanlıksa sütun boş sayılır
 BAR_BAND_MIN_ROWS = 2             # ölçüm şeridi en az bu kadar satır olmalı
 BAR_LIT_SAT_MIN = 60              # "barda hâlâ ışık var mı" (ölüm koruması emniyeti)
+BAR_HUE_SPREAD_MAX = 4.0          # parti varlık testi: barın ışıklı kısmının ton sapması (OpenCV ton birimi)
+BAR_BLUE_HUE = (60, 135)          # bu tonda ışıklı bant HP değil: yeşil/su/gökyüzü/MP (HP tonları: 0, 17.6, 38.4, 148.5)
 BAR_LIT_VALUE_MIN = 70
 
 # HP barı renk durumları — YALNIZ BİLGİ amaçlı etiket; hiçbir otomatik karara
@@ -112,14 +146,23 @@ CALIB_HP = "hp_bar"
 CALIB_MP = "mp_bar"
 CALIB_TARGET = "target_bar"
 CALIB_PARTY = "party_bar"
-CALIB_RPR = "rpr_icon"
+CALIB_RPR = "rpr_icon"        # 1. (sol) kılıç alanı
+CALIB_RPR2 = "rpr_icon2"      # 2. (sağ) kılıç alanı
+CALIB_SKILL_BAR = "skill_bar"
+
+# RPR artık iki AYRI kılıç alanı olarak okunur: her çerçeve TEK kılıcın üstüne
+# oturtulur. Kalibrasyonda en az birinin yanık okunması yeterli; çalışma anında
+# iki alan da ayrı ayrı izlenir, herhangi biri "kararlı yanık" olursa çekiç basılır.
+CALIB_RPR_REGIONS = (CALIB_RPR, CALIB_RPR2)
 
 CALIB_LABELS = {
     CALIB_HP: "HP Barı",
     CALIB_MP: "MP Barı",
     CALIB_TARGET: "Hedef (Mob) Barı",
     CALIB_PARTY: "Parti Barı (tam 2 üyelik alan)",
-    CALIB_RPR: "Silah alanı (İKİ silah da YANIKKEN kaydet)",
+    CALIB_RPR: "RPR 1. Kılıç (kılıcın üstüne otur, YANIKKEN kaydet)",
+    CALIB_RPR2: "RPR 2. Kılıç (kılıcın üstüne otur, YANIKKEN kaydet)",
+    CALIB_SKILL_BAR: "Skill Çubuğu (10 slot tamamı)",
 }
 
 CALIB_COLORS = {
@@ -127,10 +170,19 @@ CALIB_COLORS = {
     CALIB_MP: "#2471a3",
     CALIB_TARGET: "#b7950b",
     CALIB_PARTY: "#1e8449",
-    CALIB_RPR: "#7d3c98",
+    CALIB_RPR: "#7d3c98",       # mor  = 1. kılıç
+    CALIB_RPR2: "#e67e22",      # turuncu = 2. kılıç (mordan net ayrışsın)
+    CALIB_SKILL_BAR: "#1abc9c",
 }
 
-CALIB_ORDER = [CALIB_HP, CALIB_MP, CALIB_TARGET, CALIB_PARTY, CALIB_RPR]
+CALIB_ORDER = [CALIB_HP, CALIB_MP, CALIB_TARGET, CALIB_PARTY,
+               CALIB_RPR, CALIB_RPR2, CALIB_SKILL_BAR]
+
+# --- Skill cooldown tespiti (CALIB_SKILL_BAR kullanır) ---
+# Skill slot bölgesi DİKEY: yukarıdan aşağı ACTION_KEYS sırası (1,2,...,0) ile 10 eşit parçaya bölünür.
+# Her parçanın V kanalı (HSV) bu eşiğin altındaysa slot cooldown'dadır.
+SKILL_COOLDOWN_MAX_V = 80       # bu parlaklığın altı = cooldown overlay var
+SKILL_COOLDOWN_SKIP_MS = 80     # tüm slotlar cooldown'dayken bu kadar bekle
 
 # Şablon (renk yerine görüntü) ile kaydedilen bölge KALMADI; RPR de renkle
 # çalışıyor. Eski şablonlu kayıtlar okunmaya devam eder (geriye dönük).

@@ -1,104 +1,175 @@
-"""Priest sekmesindeki tek buff hücresi: tık + tuş + F sayfası + süre.
+"""Priest sekmesindeki tek buff satırı — Atak sekmesindeki skill satırı düzeninde.
 
-Hücreler 2 sütun x 3 satır ızgarasına yerleşir (kullanıcı kararı), bu yüzden
-kutular sekmenin genelinden bir tık dardır ve iki satıra bölünmüştür:
-    [☐] [tuş] [sayfa]
-    [süre]          [kalan]
+    [☐] [ikon] [Skill adı] [tuş ▼] [sayfa ▼] [☐ Partiye bas] [kalan]
+
+Yeniden basma aralığı elle girilmez: skillin ETKİ SÜRESİ skill tablosundan
+okunur ve süre + REPRESS_MARGIN_S sonra tekrar basılır (Atak > Diğer ile
+aynı kural). Cooldown daha uzunsa o beklenir.
+
+Her satırın skilli sabittir (ikon + isim yalnız gösterim içindir); basılan
+tuş kullanıcının seçtiği tuştur.
 """
 
 from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtGui import QColor, QPainter, QPixmap
 from PyQt5.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
     QLabel,
-    QSpinBox,
-    QVBoxLayout,
+    QPushButton,
+    QSizePolicy,
     QWidget,
 )
 
-from ..theme import FAINT
+from ..theme import FAINT, ROW_SPACING
 from .common import ActionKeyCombo, PageCombo
 
+ICON_SIZE = 28
 BUFF_KEY_W = 46
 BUFF_PAGE_W = 56
+_EMPTY_COLOR = "#d5d8dc"
+REPRESS_MARGIN_S = 2           # buff düştükten bu kadar sn sonra yeniden basılır
+FALLBACK_DURATION_S = 600      # tabloda süre yoksa
+
+
+def buff_timing(skill):
+    """(yeniden basma aralığı sn, etki süresi sn, süre kesin mi, cast sn) — tablodan."""
+    try:
+        from ...skills.cooldowns import get_skill_info
+        info = get_skill_info(skill.get("name", ""), skill.get("job", "")) or {}
+    except Exception:
+        info = {}
+    dur = int(round(info.get("dur_ms", 0) / 1000.0))
+    exact = bool(info.get("dur_exact", False)) and dur > 0
+    if dur <= 0:
+        dur = FALLBACK_DURATION_S
+    cd = info.get("cd_ms", 0) / 1000.0
+    cast = info.get("cast_ms", 0) / 1000.0
+    return max(int(round(cd)), dur + REPRESS_MARGIN_S), dur, exact, cast
+
+
+def skill_pixmap(job: str, skill_id: str, size: int = ICON_SIZE) -> QPixmap:
+    """Skill ikonu; bulunamazsa gri kutu."""
+    pix = None
+    try:
+        from ...skills.definitions import JOBS
+        from ...skills.icons import load_icon
+        folder = JOBS.get(job, {}).get("folder", "")
+        if folder:
+            pix = load_icon(folder, skill_id, size)
+    except Exception:
+        pix = None
+    if pix is not None:
+        return pix
+    pix = QPixmap(size, size)
+    pix.fill(Qt.transparent)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setBrush(QColor(_EMPTY_COLOR))
+    painter.setPen(Qt.NoPen)
+    painter.drawRoundedRect(2, 2, size - 4, size - 4, 4, 4)
+    painter.end()
+    return pix
+
+
+def skill_icon_label(job: str, skill_id: str, tooltip: str = "", parent=None,
+                     size: int = ICON_SIZE) -> QLabel:
+    label = QLabel(parent)
+    label.setPixmap(skill_pixmap(job, skill_id, size))
+    label.setFixedSize(size, size)
+    if tooltip:
+        label.setToolTip(tooltip)
+    return label
 
 
 class BuffRowWidget(QWidget):
     changed = pyqtSignal()
 
-    def __init__(self, index, parent=None):
+    def __init__(self, index, skill=None, parent=None):
+        """skill: {"job", "id", "name"} — satırın gösterdiği sabit skill."""
         super().__init__(parent)
-        root = QVBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(3)
+        skill = skill or {}
+        name = skill.get("name", "Buff {}".format(index + 1))
 
-        top = QHBoxLayout()
-        top.setContentsMargins(0, 0, 0, 0)
-        top.setSpacing(5)
-        root.addLayout(top)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(ROW_SPACING)
 
-        # Sıra numarası ızgaradaki konumdan belli; tikte yazı yok.
         self.check = QCheckBox(self)
-        self.check.setToolTip("{}. buff satırı çalışsın mı?".format(index + 1))
-        top.addWidget(self.check)
+        self.check.setToolTip("{} çalışsın mı?".format(name))
+        layout.addWidget(self.check)
+
+        self.icon = skill_icon_label(skill.get("job", ""), skill.get("id", ""), name, self)
+        layout.addWidget(self.icon)
+
+        # Atak satırındaki isim kutusuyla aynı görünüm; tıklanmaz.
+        self.name_box = QPushButton(name, self)
+        self.name_box.setFlat(True)
+        self.name_box.setFocusPolicy(Qt.NoFocus)
+        self.name_box.setMinimumWidth(80)
+        # Uzun ad satırı genişletmesin, kırpılsın (tam ad ipucunda); yer
+        # "Partiye bas" tikine kalsın.
+        self.name_box.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self.name_box.setMaximumWidth(150)
+        self.name_box.setStyleSheet("text-align: left; padding: 0 4px; font-size: 12px;")
+        self.name_box.setToolTip(name)
+        layout.addWidget(self.name_box, 1)
 
         self.key_combo = ActionKeyCombo(self)
         self.key_combo.setFixedWidth(BUFF_KEY_W)
-        top.addWidget(self.key_combo)
+        layout.addWidget(self.key_combo)
 
         self.page_combo = PageCombo(self)
         self.page_combo.setFixedWidth(BUFF_PAGE_W)
-        top.addWidget(self.page_combo)
-        top.addStretch(1)
+        layout.addWidget(self.page_combo)
 
-        bottom = QHBoxLayout()
-        bottom.setContentsMargins(0, 0, 0, 0)
-        bottom.setSpacing(5)
-        root.addLayout(bottom)
+        self._repress_s, dur, exact, self._cast_s = buff_timing(skill)
 
-        self.duration = QSpinBox(self)
-        self.duration.setRange(1, 7200)
-        self.duration.setValue(600)
-        self.duration.setSuffix(" sn")
-        self.duration.setFixedWidth(68)
-        self.duration.setToolTip(
-            "Buff süresi. Sayaç dolunca tuşa tekrar basılır. Her satırın sayacı "
-            "bağımsızdır; parti değişikliği sayacı sıfırlamaz."
-        )
-        bottom.addWidget(self.duration)
+        self.party_check = QCheckBox(self)
+        self.party_check.setToolTip("Partiye bas")
+        layout.addWidget(self.party_check)
+        dur_text = ("{} dk".format(dur // 60) if dur % 60 == 0 else "{} sn".format(dur))
 
-        # Kalan süre süre kutusunun HEMEN yanında dursun: araya esneme
-        # koymak ikisini pencerenin iki ucuna itiyordu.
         self.remaining = QLabel("—", self)
-        self.remaining.setFixedWidth(34)
+        self.remaining.setFixedWidth(40)
         self.remaining.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.remaining.setStyleSheet("color: {}; font-size: 11px;".format(FAINT))
-        self.remaining.setToolTip("Bu buff için kalan süre.")
-        bottom.addWidget(self.remaining)
-        bottom.addStretch(1)
+        self.remaining.setToolTip(
+            "Kalan süre. {} etki süresi {} ({}); düştükten {} sn sonra yeniden "
+            "basılır. Her satırın sayacı bağımsızdır, parti değişikliği "
+            "sayacı sıfırlamaz.".format(
+                name, dur_text, "tablodan, kesin" if exact else "tablodan, tahmini",
+                REPRESS_MARGIN_S))
+        layout.addWidget(self.remaining)
 
         self.check.toggled.connect(lambda _: self.changed.emit())
+        self.party_check.toggled.connect(lambda _: self.changed.emit())
         self.key_combo.currentIndexChanged.connect(lambda _: self.changed.emit())
         self.page_combo.currentIndexChanged.connect(lambda _: self.changed.emit())
-        self.duration.valueChanged.connect(lambda _: self.changed.emit())
 
     def values(self) -> dict:
         return {
             "enabled": self.check.isChecked(),
             "key": self.key_combo.key(),
             "fpage": self.page_combo.page(),
-            "duration": self.duration.value(),
+            "duration": self._repress_s,     # tablodan: etki süresi + pay
+            "cast": self._cast_s,            # tablodan: sayaç cast bitince başlar
+            "party": self.party_check.isChecked(),
         }
 
     def set_values(self, data):
         data = data or {}
         self.check.setChecked(bool(data.get("enabled", False)))
+        self.party_check.setChecked(bool(data.get("party", False)))
         self.key_combo.set_key(data.get("key", ""))
         self.page_combo.set_page(data.get("fpage"))
-        self.duration.setValue(int(data.get("duration", 600)))
 
     def set_remaining(self, seconds):
-        self.remaining.setText("—" if seconds is None else "{}sn".format(int(seconds)))
+        if seconds is None:
+            self.remaining.setText("—")
+        else:
+            s = int(seconds)
+            self.remaining.setText("{}:{:02d}".format(s // 60, s % 60))
 
     def action_key(self) -> str:
         return self.key_combo.key()

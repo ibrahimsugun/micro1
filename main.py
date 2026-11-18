@@ -31,9 +31,16 @@ def _base_dir() -> str:
 
     PyInstaller onefile'da __file__ geçici açılım klasörünü gösterir; oraya
     yazılan profiles.ini çıkışta silinir. Donmuş halde exe'nin yanı kullanılır.
+    Nuitka onefile `sys.frozen` yerine `__compiled__` koyar; ikisi de yakalanır.
+
+    ÖNEMLİ: Nuitka onefile'da `sys.executable` GEÇİCİ açılım klasörünü
+    (Temp\\onefile_...\\python.exe) gösterir ve o klasör çıkışta SİLİNİR.
+    `sys.argv[0]` ise kullanıcının çalıştırdığı GERÇEK exe yoludur; ayarlar
+    (profiles.ini, hızlı giriş, kalibrasyon, skill'ler) onun yanında kalıcı
+    kalsın diye base olarak bunu kullanıyoruz.
     """
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(os.path.abspath(sys.executable))
+    if getattr(sys, "frozen", False) or "__compiled__" in globals():
+        return os.path.dirname(os.path.abspath(sys.argv[0]))
     return os.path.dirname(os.path.abspath(__file__))
 
 
@@ -44,7 +51,7 @@ from PyQt5.QtWidgets import QApplication, QMessageBox        # noqa: E402
 from app.app_state import AppState                            # noqa: E402
 from app.calibration.calibration_manager import CalibrationManager  # noqa: E402
 from app.config.settings_manager import SettingsManager       # noqa: E402
-from app.constants import APP_NAME, SINGLE_INSTANCE_MUTEX     # noqa: E402
+from app.constants import APP_NAME, SINGLE_INSTANCE_MUTEX, resource_path  # noqa: E402
 from app.core.death_guard import DeathGuard                   # noqa: E402
 from app.core.module_base import ModuleContext                # noqa: E402
 from app.core.module_manager import ModuleManager             # noqa: E402
@@ -93,7 +100,7 @@ def build_services(settings_path):
     manager.register(PotModule(ctx))
     manager.register(AttackModule(ctx))
     manager.register(HealModule(ctx, party))
-    manager.register(BuffModule(ctx))
+    manager.register(BuffModule(ctx, party))
     manager.register(ClickerModule(ctx))
 
     settings = SettingsManager(settings_path)
@@ -145,6 +152,11 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
+
+    # Uygulama geneli ikon: tüm pencereler, diyaloglar ve görev çubuğu logoyu gösterir.
+    from PyQt5.QtGui import QIcon
+    app.setWindowIcon(QIcon(resource_path("program.png")))
+
     app.setQuitOnLastWindowClosed(False)     # tepsiye küçültünce kapanmasın
     _apply_native_light_theme(app)
 
@@ -163,15 +175,6 @@ def main():
     services["status_reader"].start()
     services["death_guard"].start()
     services["manager"].start_all()
-
-    input_service = services["ctx"].input
-    if not input_service.using_interception:
-        QMessageBox.information(
-            window, "Girdi arka ucu",
-            "Interception sürücüsü kullanılamıyor, PyAutoGUI/win32 yedeğine "
-            "geçildi.\n\nSebep: {}\n\nProgram çalışır; arka uç Bilgi sekmesinde "
-            "gösterilir.".format(input_service.driver_error or "bilinmiyor"),
-        )
 
     return app.exec_()
 

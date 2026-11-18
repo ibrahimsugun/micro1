@@ -1,0 +1,110 @@
+﻿Sınıf,Ağaç,Skill Adı,Tür,Lv/Pts,MP,Cooldown (s),Cast (s),Süre (s),Süre Kesin,Açıklama
+Priest,Base,Stroke,Aktif,1,2,0.5,0,,,%70 hasar
+Priest,Base,Tiny Healing,İyileşme,1,5,0,1.9,,,15 HP iyileştirir
+Priest,Base,Light Strike,Aktif,2,5,5.4,1.5,,,Işık saldırısı (29 hasar)
+Priest,Base,Strength,Buff,4,10,0,1.5,300,evet,STR +15 (5 dak)
+Priest,Base,Holy Attack,Aktif,5,8,0.5,0,,,%90 hasar
+Priest,Base,Light Healing,İyileşme,5,10,0,1.9,,,30 HP iyileştirir
+Priest,Base,Resist Poison,Buff,6,10,0,1.5,600,tahmini,Zehir direnişi +20
+Priest,Base,Brightness,Aktif,7,10,5.4,1.5,,,Işık saldırısı (77 hasar)
+Priest,Base,Tiny Restore,İyileşme,8,15,0,1.9,20,evet,50 HP/20s iyileştirir
+Priest,Base,Prayer Of Cronos,Buff,10,0,5.5,0.5,100,evet,Saldırı gücü +%20 (100s)
+Priest,Base,Light Magic Attack,Aktif,18,50,5.2,1.5,,,Işık saldırısı + dot
+Priest,Base,Prayer Of God's Power,Buff,20,0,5.5,0.5,,,Saldırı gücü +%50 (100s)
+Priest,Base,Light Counter,Aktif,24,100,5.4,1.5,,,Işık saldırısı + dot (güçlü)
+Priest,Base,Critical Light,Aktif,33,150,5.4,1.5,,,Işık saldırısı + dot (en güçlü)
+Priest,Base,Anger Explosion,Aktif,50,0,30,0,,,Öfke doluyken AoE hasar
+Priest,Healing,Minor Healing,İyileşme,0,10,0.1,1.5,,,60 HP iyileştirir
+Priest,Healing,Light Restore,İyileşme,3,25,0,1.5,30,evet,100 HP / 30s iyileştirir
+Priest,Healing,Healing,İyileşme,9,20,0,1.5,,,240 HP iyileştirir
+Priest,Healing,Collision,Aktif,12,30,0.1,0,,,%120 kaçırmasız hasar
+Priest,Healing,Restore,İyileşme,12,30,0,1.5,30,evet,400 HP / 30s iyileştirir
+Priest,Healing,Major Healing,İyileşme,18,40,0,1.5,,,360 HP iyileştirir
+Priest,Healing,Major Restore,İyileşme,21,100,0,1.5,30,evet,600 HP / 30s iyileştirir
+Priest,Healing,Shuddering,Aktif,21,40,0.2,0,,,%150 kaçırmasız hasar
+Priest,Healing,Cure Curse,Buff,25,60,1.5,1.5,,,Direnç büyülerini temizler
+Priest,Healing,Great Healing,İyileşme,27,80,0,1.5,,,720 HP iyileştirir
+Priest,Healing,Blasting,Buff,30,80,1,0,400,tahmini,STR +30
+Priest,Healing,Great Restore,İyileşme,30,200,0,1.5,30,evet,800 HP / 30s iyileştirir
+Priest,Healing,Cure Disease,Buff,35,120,1.5,1.5,,,HP azaltan büyüleri temizler
+Priest,Healing,Massive Healing,İyileşme,36,160,0,1.5,,,960 HP iyileştirir
+Priest,Healing,Massive Restore,İyileşme,39,375,0,1.5,30,evet,1500 HP / 30s iyileştirir
+Priest,Healing,Ruin,Aktif,42,100,2,0,,,%150 kaçırmasız + 100 ek hasar
+Priest,Healing,Superior Healing,İyileşme,45,320,0,1.5,,,1920 HP iyileştirir
+Priest,Healing,Superior Restore,İyileşme,48,625,0,1.5,30,evet,2500 HP / 30s iyileştirir
+Priest,Healing,Hellish,Aktif,51,120,3,0,,,%200 kaçırmasız + 50 ek hasar
+Priest,Healing,Complete Healing,İyileşme,54,960,5.4,1.5,,,"10000 HP iyileştirir, 5.4s CD"
+Priest,Healing,Group Massive Healing,İyileşme,57,960,5.4,1.5,,,"Partiye 960 HP iyileştirir, 5.4s CD"
+Priest,Healing,Group Complete Healing,İyileşme,60,1920,6.4,1.5,,,"Partiye 10000 HP iyileştirir, 6.4s CD"
+Priest,Healing,Critical Restore,İyileşme,70,1000,0,1.5,20,evet,Parti 3000 HP / 20s iyileştirir
+Priest,Healing,Past Recovery,İyileşme,75,1200,0,1.5,20,evet,Parti 2500 HP + 3000 HP/20s
+Priest,Healing,Past Restore,İyileşme,80,1400,120,1.5,20,evet,"Parti 6000 HP / 20s, 2 dak CD"
+Priest,Blessing,Insensibility Skin,Buff,3,10,0,1.5,600,evet,AC +20 (10 dak)
+Priest,Blessing,Grace,Buff,6,15,0,1.5,600,evet,HP +60 (10 dak)
+Priest,Blessing,Resist All,Buff,9,15,0,1.5,600,tahmini,Büyü/lanet/zehir direniş +20
+Priest,Blessing,Insensibility Shell,Buff,12,20,0,1.5,600,evet,AC +40 (10 dak)
+Priest,Blessing,Wrath,Aktif,12,30,0.1,0,,,%120 kaçırmasız hasar
+Priest,Blessing,Brave,Buff,15,30,0,1.5,600,evet,HP +240 (10 dak)
+Priest,Blessing,Insensibility Armor,Buff,21,40,0,1.5,600,evet,AC +80 (10 dak)
+Priest,Blessing,Wield,Aktif,21,40,0.2,0,,,%150 kaçırmasız hasar
+Priest,Blessing,Strong,Buff,24,60,0,1.5,600,evet,HP +360 (10 dak)
+Priest,Blessing,Bright Mind,Buff,27,30,0,1.5,600,tahmini,Büyü/lanet/zehir direniş +40
+Priest,Blessing,Insensibility Shield,Buff,30,80,0,1.5,600,evet,AC +120 (10 dak)
+Priest,Blessing,Wildness,Buff,30,80,1,0,400,tahmini,STR +30
+Priest,Blessing,Hardness,Buff,33,120,0,1.5,600,evet,HP +720 (10 dak)
+Priest,Blessing,Calm Mind,Buff,36,45,0,1.5,600,tahmini,Büyü/lanet/zehir direniş +60
+Priest,Blessing,Insensibility Barrier,Buff,39,80,0,1.5,600,evet,AC +160 (10 dak)
+Priest,Blessing,Harsh,Aktif,42,100,2,0,,,%150 kaçırmasız + 100 ek hasar
+Priest,Blessing,Mightness,Buff,42,240,0,1.5,600,evet,HP +960 (10 dak)
+Priest,Blessing,Fresh Mind,Buff,45,60,0,1.5,600,tahmini,Büyü/lanet/zehir direniş +80
+Priest,Blessing,Collapse,Aktif,51,120,3,0,,,%200 kaçırmasız + 50 ek hasar
+Priest,Blessing,Insensibility Protector,Buff,51,100,0,1.5,600,evet,AC +200 (10 dak)
+Priest,Blessing,Heapness,Buff,54,300,0,1.5,600,evet,Max HP +1200 (10 dak)
+Priest,Blessing,Undying,Buff,54,240,0,1.5,600,evet,Max HP +%60 (10 dak)
+Priest,Blessing,Greatness,Buff,57,570,0,1.5,600,evet,Partiye Max HP +1200 (10 dak)
+Priest,Blessing,Massiveness,Buff,57,360,0,1.5,600,evet,Max HP +1500 (10 dak)
+Priest,Blessing,Insensibility Peel,Buff,60,150,0,1.5,600,evet,AC +300 (10 dak)
+Priest,Blessing,Bless Of God,Buff,70,230,0,1.5,,,Parti üzerindeki tüm debuff'ları temizler
+Priest,Blessing,Imposingness,Buff,70,460,0,1.5,600,evet,Max HP +2000 (10 dak)
+Priest,Blessing,Massive Binder,Buff,72,960,0,1.5,600,evet,Partiye Max HP +2000 (10 dak)
+Priest,Blessing,Round Insensibility,Buff,74,750,0,1.5,600,evet,Parti savunma +300 (10 dak)
+Priest,Blessing,Insensibility Guard,Buff,76,300,0,1.5,600,evet,Savunma +350 (10 dak)
+Priest,Blessing,Superioris,Buff,78,690,0,1.5,600,evet,Max HP +2500 (10 dak)
+Priest,Blessing,Counter Curse,Buff,80,1200,180,1.5,10,evet,"10s tüm laneti engeller, 3 dak CD"
+Priest,Attack Magic,Gate,Buff,0,20,7.4,1.5,,,Ölüm noktasına ışınlanır
+Priest,Attack Magic,Malice,Debuff,3,40,7.4,1.5,150,evet,Düşman savunması −%25 (2.5 dak)
+Priest,Attack Magic,Clear Mana,Debuff,9,80,7.4,1.5,,,Düşman MP −480
+Priest,Attack Magic,Tilt,Aktif,12,30,0.1,0,,,%120 kaçırmasız hasar
+Priest,Attack Magic,Confusion,Debuff,15,80,7.4,1.5,150,evet,Düşman büyü gücü −30 (2.5 dak)
+Priest,Attack Magic,Bloody,Aktif,21,40,0.2,0,,,%150 kaçırmasız hasar
+Priest,Attack Magic,Slow,Debuff,24,120,7.4,1.5,150,evet,Düşman saldırı hızı −%20 (2.5 dak)
+Priest,Attack Magic,Reverse Life,Debuff,27,50,9.4,1.5,,,Düşmanın HP buf'larını iptal eder
+Priest,Attack Magic,Eruption,Buff,30,80,1,0,400,tahmini,STR +30
+Priest,Attack Magic,Sleep Wing,Debuff,30,120,7.4,1.5,20,evet,Canavarı 20s uyutur
+Priest,Attack Magic,Resurrection Of Love,Buff,33,400,25,1.5,,,"%60 EXP iadeli diriltme, 25s CD"
+Priest,Attack Magic,Sweep Mana,Debuff,36,160,7.4,1.5,,,Düşman MP −960
+Priest,Attack Magic,Raving Edge,Aktif,39,100,2,0,,,%150 kaçırmasız + 100 ek hasar
+Priest,Attack Magic,Resurrection Of Grace,Buff,42,600,25,1.5,,,"%70 EXP iadeli diriltme, 25s CD"
+Priest,Attack Magic,Parasite,Debuff,45,100,7.4,1.5,90,evet,Düşman max HP −%20 (1.5 dak)
+Priest,Attack Magic,Hades,Aktif,51,120,3,0,,,%200 kaçırmasız + 50 ek hasar
+Priest,Attack Magic,Sleep Carpet,Debuff,51,240,9.4,1.5,20,evet,Alan içi canavarları 20s uyutur
+Priest,Attack Magic,Resurrection Of Favors,Buff,54,800,25,1.5,,,"%80 EXP iadeli diriltme, 25s CD"
+Priest,Attack Magic,Torment,Debuff,57,150,9.4,1.5,90,evet,Alan düşman savunması −%30 (1.5 dak)
+Priest,Attack Magic,Massive,Debuff,60,180,10.4,1.5,90,evet,Düşman saldırı gücü −%20 (1.5 dak)
+Priest,Attack Magic,Subside,Debuff,70,260,15.4,1.5,90,tahmini,Alan düşman saldırı gücü −%20
+Priest,Attack Magic,Superior Parasite,Debuff,75,350,60,1.5,90,tahmini,"Düşman HP −%30, 60s CD"
+Priest,Attack Magic,Discountis,Debuff,80,960,60,1.5,,,"Alan düşman MP −3840, 60s CD"
+Priest,Master/Extra,Daring,Pasif,0,0,0,0,,,[Pasif] HP<%30 iken savunma +%20
+Priest,Master/Extra,Judgment,Aktif,2,200,0.5,0,,,%200 kaçırmasız + 150 ek hasar
+Priest,Master/Extra,Absoluteness,Pasif,5,0,0,0,,,[Pasif] Tüm saldırı hasarı −%10
+Priest,Master/Extra,Matchless,Pasif,10,0,0,0,,,[Pasif] Alınan tüm hasar −%15
+Priest,Master/Extra,Helis,Aktif,12,350,0.5,0,,,%250 kaçırmasız + 400 savunma yok sayan ek hasar
+Priest,Master/Extra,Curse Refraction,Buff,15,320,180,1.5,10,evet,"10s tüm laneti yansıtma şansıyla engeller, 3 dak CD"
+Priest,Master/Extra,Elysian Web,Buff,20,640,180,1.5,20,evet,"20s büyü hasarı −%30, 3 dak CD"
+Priest,Master/Extra,Minak's Thorn,Buff,23,700,20,1.5,,,"20s partiye gelen hasarın %10'unu yansıtır, 20s CD"
+Priest,Branch 2,Akara's Blessing,Buff,1,1920,300,0,,,"30s büyü gücü +%50, 5 dak CD"
+Priest,Branch 2,Imir's Roar,Buff,1,1920,300,0,,,"20s 10m yarıçap fiziksel hasar dokunulmazlığı, 5 dak CD"
+Priest,Branch 2,Logos' Horns,Buff,1,1920,300,0,,,"20s 10m yarıçap büyü dokunulmazlığı, 5 dak CD"
+Priest,Branch 2,Logos' Strength,Aktif,1,1920,300,0,,,"Sersemletme mayını kurar, 5 dak CD"
+Priest,Branch 2,Patos' Insight,Buff,1,1920,300,0,,,"30s fiziksel güç +%50, 5 dak CD"
+Priest,Branch 2,Traina's Wisdom,İyileşme,1,1920,300,0,,,"Çizgi boyunca iyileştirme büyüsü atar, 5 dak CD"

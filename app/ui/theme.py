@@ -189,13 +189,13 @@ QPushButton#go:disabled {{ background-color: #9fcfb5; border-color: #9fcfb5; }}
 
 /* Sekme gezintisi: iki satırlık hap düğmeler (yazılar asla kesilmez) */
 QFrame#navBar {{
-    background-color: #e2e7f1;
-    border: 1px solid {border};
+    background-color: #dbe1ed;
+    border: 1px solid {border_strong};
     border-radius: 11px;
 }}
 QPushButton#navButton {{
-    background-color: transparent;
-    border: 1px solid transparent;
+    background-color: #eaecf5;
+    border: 1px solid {border_strong};
     border-radius: 8px;
     color: {muted};
     font-size: 12px;
@@ -203,11 +203,12 @@ QPushButton#navButton {{
     padding: 5px 2px;
     min-height: 22px;
 }}
-QPushButton#navButton:hover {{ background-color: #f4f6fb; color: {text}; }}
+QPushButton#navButton:hover {{ background-color: #f4f6fb; color: {text}; border-color: {faint}; }}
 QPushButton#navButton:checked {{
     background-color: {card};
-    border: 1px solid {border_strong};
+    border: 1px solid {accent};
     color: {accent};
+    font-weight: 800;
 }}
 
 QPushButton#ghost {{

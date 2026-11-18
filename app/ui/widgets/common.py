@@ -4,7 +4,7 @@ Genişlikler tek yerden yönetilir (KEY_W / PAGE_W / PCT_W): panel ölçüsü
 değişirse burada bir satır değiştirmek yeter, satır bileşenleri kaymaz.
 """
 
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import QEasingCurve, QParallelAnimationGroup, QPropertyAnimation, Qt, pyqtSignal
 from PyQt5.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -34,7 +34,77 @@ PCT_W = 38       # yüzde etiketi
 PCT_SPIN_W = 62  # yüzde eşiği kutusu
 
 
-class ActionKeyCombo(QComboBox):
+class AnimatedComboBox(QComboBox):
+    """Açılır listesi hafif kayarak + belirerek açılan, solarak kapanan combo."""
+
+    ANIM_MS = 140      # açılış süresi
+    CLOSE_MS = 100     # kapanış süresi
+    SLIDE_PX = 6       # açılırken yukarıdan kayma mesafesi
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._anim = None
+        self._closing = False
+
+    def _popup(self):
+        return self.view().window()
+
+    def showPopup(self):
+        self._stop_anim()
+        self._closing = False
+        super().showPopup()
+        popup = self._popup()
+        end = popup.pos()
+        popup.setWindowOpacity(0.0)
+        popup.move(end.x(), end.y() - self.SLIDE_PX)
+
+        fade = QPropertyAnimation(popup, b"windowOpacity", self)
+        fade.setDuration(self.ANIM_MS)
+        fade.setStartValue(0.0)
+        fade.setEndValue(1.0)
+        fade.setEasingCurve(QEasingCurve.OutCubic)
+        slide = QPropertyAnimation(popup, b"pos", self)
+        slide.setDuration(self.ANIM_MS)
+        slide.setStartValue(popup.pos())
+        slide.setEndValue(end)
+        slide.setEasingCurve(QEasingCurve.OutCubic)
+        group = QParallelAnimationGroup(self)
+        group.addAnimation(fade)
+        group.addAnimation(slide)
+        self._anim = group
+        group.start()
+
+    def hidePopup(self):
+        popup = self._popup()
+        if self._closing:
+            return                      # kapanış animasyonu zaten sürüyor
+        if not popup.isVisible():
+            super().hidePopup()
+            return
+        self._stop_anim()
+        self._closing = True
+        fade = QPropertyAnimation(popup, b"windowOpacity", self)
+        fade.setDuration(self.CLOSE_MS)
+        fade.setStartValue(popup.windowOpacity())
+        fade.setEndValue(0.0)
+        fade.setEasingCurve(QEasingCurve.InCubic)
+        fade.finished.connect(self._finish_hide)
+        self._anim = fade
+        fade.start()
+
+    def _finish_hide(self):
+        super().hidePopup()
+        self._popup().setWindowOpacity(1.0)
+        self._closing = False
+        self._anim = None
+
+    def _stop_anim(self):
+        if self._anim is not None:
+            self._anim.stop()
+            self._anim = None
+
+
+class ActionKeyCombo(AnimatedComboBox):
     """Oyuna gönderilecek tuş (hızlı erişim çubuğu rakamları)."""
 
     def __init__(self, parent=None, allow_empty=True):
@@ -57,7 +127,7 @@ class ActionKeyCombo(QComboBox):
         self.setCurrentIndex(index if index >= 0 else 0)
 
 
-class PageCombo(QComboBox):
+class PageCombo(AnimatedComboBox):
     """F sayfası seçimi.
 
     Saklanan değer değişmedi (NO_PAGE = "F Sayfası" = geçiş yapma); listede
@@ -95,6 +165,79 @@ class PercentLabel(QLabel):
         self.setFixedWidth(PCT_W)
         self.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.setStyleSheet("color: {}; font-weight: 700;".format(TEXT))
+
+
+class ThresholdSlider(QWidget):
+    """Satır içi renkli yüzde eşiği kaydırıcısı: [━━━●──] %77
+
+    Dolu kısım satırın rengini taşır (HP kırmızı, MP mavi, minör camgöbeği).
+    PercentSpin ile aynı API: value() / setValue() / valueChanged(int).
+    Fare tekerleği değeri değiştirmez (sayfa kaydırırken eşik kaymasın);
+    klavye okları 1, PageUp/PageDown 5 adım.
+    """
+
+    valueChanged = pyqtSignal(int)
+
+    def __init__(self, value=50, color="#2563eb", parent=None, tooltip=""):
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
+
+        self.slider = _NoWheelSlider(Qt.Horizontal, self)
+        self.slider.setRange(0, 100)
+        self.slider.setSingleStep(1)
+        self.slider.setPageStep(5)
+        self.slider.setValue(int(value))
+        self.slider.setMinimumWidth(70)
+        self.slider.setStyleSheet(
+            "QSlider::groove:horizontal {{ height: 6px; background: #dfe4ec;"
+            " border-radius: 3px; }}"
+            "QSlider::sub-page:horizontal {{ background: {c}; border-radius: 3px; }}"
+            "QSlider::handle:horizontal {{ background: #ffffff; border: 2px solid {c};"
+            " width: 12px; height: 12px; margin: -5px 0; border-radius: 8px; }}"
+            .format(c=color)
+        )
+        layout.addWidget(self.slider, 1)
+
+        self.label = QLabel(self)
+        self.label.setFixedWidth(PCT_W)
+        self.label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.label.setStyleSheet("color: {}; font-weight: 700;".format(color))
+        layout.addWidget(self.label)
+        self._show(self.slider.value())
+
+        self.slider.valueChanged.connect(self._on_change)
+        if tooltip:
+            self.setToolTip(tooltip)
+            self.slider.setToolTip(tooltip)
+
+    def _show(self, value):
+        self.label.setText("%{}".format(int(value)))
+
+    def _on_change(self, value):
+        self._show(value)
+        self.valueChanged.emit(int(value))
+
+    def value(self) -> int:
+        return self.slider.value()
+
+    def setValue(self, value):
+        self.slider.setValue(int(value))
+
+    set_value = setValue
+
+    def blockSignals(self, block):   # from_dict kalıbıyla uyum
+        self.slider.blockSignals(block)
+        result = super().blockSignals(block)
+        if not block:
+            self._show(self.slider.value())
+        return result
+
+
+class _NoWheelSlider(QSlider):
+    def wheelEvent(self, event):
+        event.ignore()   # sayfa kaydırılsın, eşik değişmesin
 
 
 class PercentSpin(QSpinBox):
@@ -210,9 +353,9 @@ class HotkeyButton(QPushButton):
         if capture_id != self._capture_id:
             return
         self._waiting = False
-        self._key = norm
+        self._key = "" if norm == "esc" else norm
         self._refresh()
-        self.keyChanged.emit(norm)
+        self.keyChanged.emit(self._key)
 
 
 class StatusDot(QLabel):

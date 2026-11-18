@@ -18,24 +18,109 @@ from PyQt5.QtWidgets import (
 
 from ...calibration.calibration_model import CalibrationRegion
 from ...calibration.frame_window import FrameWindow
+from ...services import skillbar_reader
+from ..async_task import run_async
 from ...constants import (
+    CALIB_SKILL_BAR,
     CALIB_HP,
+    CALIB_MP,
     CALIB_LABELS,
     CALIB_ORDER,
     CALIB_PARTY,
     CALIB_RPR,
+    CALIB_RPR_REGIONS,
     CALIB_TARGET,
     PARTY_CALIB_ROWS,
     RPR_BURNT_COLOR_BGR,
     RPR_TRIGGER_FRACTION,
 )
-from ...core import vision
+from ...core import rpr_guide, vision
 from ..theme import CARD_SPACING, GREEN, MUTED, RED
 from ..widgets.card import Card, hint_label
 
 
+def party_pitch_corrected(image, rect, ref_color=None):
+    """2 üyelik parti kaydının yüksekliğini gerçek satır aralığına göre düzeltir.
+
+    Satır yüksekliği r = h/2 iken üyelerin barı r'nin kesri olarak f1 ve f2
+    yüksekliğinde bulunursa gerçek aralık P = r * (1 + f2 - f1) olur (aralık
+    doğruysa f1 == f2). Düzeltilmiş (x, y, w, round(2P)) döner; fark yoksa ya
+    da barlar bulunamazsa None.
+    """
+    try:
+        h = image.shape[0]
+        r = h / float(PARTY_CALIB_ROWS)
+        fs = []
+        for index in range(PARTY_CALIB_ROWS):
+            row = image[int(round(index * r)):int(round((index + 1) * r))]
+            # Kayıt rengiyle önce dene: sol şeritte sınıf simgesi bardan büyük
+            # olabilir, renk yalnız oradan örneklenirse bar bulunamaz.
+            g = (vision.detect_bar_geometry(row, ref_color)
+                 or vision.detect_bar_geometry(row, None))
+            if g is None:
+                return None
+            fs.append(g.y0f)
+        pitch = r * (1.0 + fs[1] - fs[0])
+        if abs(pitch - r) < 0.75 or abs(pitch - r) > 0.25 * r:
+            return None      # zaten doğru ya da ölçüm güvenilmez
+        x, y, w, _ = (int(v) for v in rect)
+        return (x, y, w, int(round(pitch * PARTY_CALIB_ROWS)))
+    except Exception:
+        return None
+
+
+def party_geometry_from_image(image, ref_color=None):
+    """2 üyelik parti kaydından HP barının satır içindeki yeri.
+
+    Dönüş: (BarGeometry, [1. üye %, 2. üye %]) ya da (None, hata metni).
+    Barın sağ ucu yalnız TAM DOLU barda görünür (boşalan kısım karanlıktır ve
+    çerçeveden ayırt edilemez); bu yüzden en az bir üyenin canı tam olmalı ve
+    sağ uç o üyeden alınır. Yükseklik ve sol uç iki üyenin ortalamasıdır.
+    """
+    height = image.shape[0]
+    rows, found = [], []
+    for index in range(PARTY_CALIB_ROWS):
+        top = int(round(index * height / float(PARTY_CALIB_ROWS)))
+        bottom = int(round((index + 1) * height / float(PARTY_CALIB_ROWS)))
+        row = image[top:bottom]
+        rows.append(row)
+        found.append(vision.detect_party_bar(row, ref_color))
+
+    if found[0] is None or found[1] is None:
+        missing = 1 if found[0] is None else 2
+        return None, ("{}. üyenin can barı bulunamadı.\n\nÇerçeve TAM 2 ÜYEYİ "
+                      "kapsamalı ve kayıt sırasında partide en az 2 kişi olmalı."
+                      .format(missing))
+    width = image.shape[1]
+    (g0, full0), (g1, full1) = found
+    if abs(g0.x0f - g1.x0f) * width > 3.0:
+        return None, ("İki üyenin barı aynı yerde başlamıyor ({:.0f} px fark).\n\n"
+                      "Çerçeve tam 2 üyeyi kapsamıyor olabilir; üst ve alt kenarı "
+                      "üyelerin satır sınırlarına hizala."
+                      .format(abs(g0.x0f - g1.x0f) * width))
+    fulls = [g for g, full in found if full]
+    if not fulls and abs(g0.x1f - g1.x1f) * width <= 2.0:
+        # Kenar testi (ölçek/sıkıştırma yüzünden) kararsız kaldı ama iki üyenin
+        # barı aynı yerde bitiyor: ikisinin birden aynı eksik canda olması
+        # pratikte imkânsız, demek ki ikisi de tam dolu.
+        fulls = [g0, g1]
+    if not fulls:
+        return None, ("İki üyenin de canı tam dolu değil.\n\nBarın nerede "
+                      "bittiğini görebilmek için kayıt sırasında en az bir üyenin "
+                      "canı TAM DOLU olmalı. Biri dolunca tekrar Kaydet'e bas.")
+    x1 = sum(g.x1f for g in fulls) / len(fulls)
+    geom = vision.BarGeometry(
+        (g0.x0f + g1.x0f) / 2.0, x1,
+        (g0.y0f + g1.y0f) / 2.0, (g0.y1f + g1.y1f) / 2.0,
+    )
+    return geom, [vision.bar_percent_by_empty(row, geom) for row in rows]
+
+
 class CalibrationTab(QWidget):
     changed = pyqtSignal()
+    # Bir çerçeve kaydedildi/silindi: ana pencere kalibrasyonu HEMEN diske yazar
+    # (ana "Kaydet"i beklemeden; program kapanınca kalibrasyon kaybolmasın).
+    calibrationPersist = pyqtSignal()
 
     def __init__(self, ctx, party_tracker, parent=None):
         super().__init__(parent)
@@ -57,7 +142,8 @@ class CalibrationTab(QWidget):
             "• HP / MP barlarını TAM DOLUYKEN kaydet.\n"
             "• Hedef barı için önce bir mob seç.\n"
             "• Parti çerçevesi TAM 2 ÜYELİK alanı kapsamalı.\n"
-            "• Silah alanını İKİ silah da YANIKKEN kaydet.", guide,
+            "• RPR: iki kılıç çerçevesini ayrı ayrı, her birini TEK kılıcın "
+            "üstüne oturt ve o kılıç YANIKKEN kaydet (en az biri yeterli).", guide,
         ))
         self.toggle_button = QPushButton("Çerçeveleri göster", guide)
         self.toggle_button.setObjectName("primary")
@@ -138,6 +224,11 @@ class CalibrationTab(QWidget):
                 # kaydetmeli — aksi halde debuff renginde %0 okunmaya devam eder.
                 needs_geom = (name in (CALIB_HP, CALIB_PARTY)
                               and region.bar_geom is None)
+                # Eski parti kaydı: bar ölçüsü sağdaki ▲▼ ok tuşlarına kadar
+                # uzanıyordu (hiçbir satır üye sayılmıyordu). Yeniden kayıt şart.
+                if (name == CALIB_PARTY and region.bar_geom is not None
+                        and region.bar_geom.x1f > 0.93):
+                    needs_geom = True
                 summary.setText(
                     region.summary()
                     + (" · YENİDEN KAYDET (bar yeri çıkarılamadı)" if needs_geom else "")
@@ -229,8 +320,9 @@ class CalibrationTab(QWidget):
         frame.move(80 + offset, 80 + offset)
         if name == CALIB_PARTY:
             frame.resize(220, frame.height() + 30 * PARTY_CALIB_ROWS)
-        elif name == CALIB_RPR:
-            frame.resize(170, frame.height() + 40)
+        elif name in CALIB_RPR_REGIONS:
+            # Varsayılan boyut da kılıç kılavuzunun en-boy oranında açılsın.
+            frame.setGeometry(frame._fit_aspect(frame.geometry(), False, False, True))
 
     def hide_frames(self):
         for frame in list(self._frames.values()):
@@ -257,7 +349,7 @@ class CalibrationTab(QWidget):
             return
 
         region = CalibrationRegion(name, rect=rect)
-        if name == CALIB_RPR:
+        if name in CALIB_RPR_REGIONS:
             # Renk SABİT yanık kırmızısıdır (RPR_BURNT_COLOR_BGR); kayıt anında
             # örneklenmez. Silah tam yanınca hep bu renkte durduğu için en
             # güvenilir referans budur; kayıt anındaki dalgalı/soluk renk ya da
@@ -278,13 +370,13 @@ class CalibrationTab(QWidget):
             return
         region.ref_color = ref
 
-        if name == CALIB_RPR:
-            region.ratio_full = max(0.002, vision.color_presence_ratio(image, ref))
+        if name in CALIB_RPR_REGIONS:
+            region.ratio_full = max(0.002, rpr_guide.burnt_ratio(image, name))
             if region.ratio_full < 0.01:
                 QMessageBox.warning(
                     self, "Kalibrasyon",
                     "Bu alanda yanık silah rengi neredeyse hiç bulunamadı "
-                    "(%{:.1f}).\n\nÇerçeveyi silahların üstüne al ve silahlar "
+                    "(%{:.1f}).\n\nÇerçeveyi tek kılıcın üstüne al ve o kılıç "
                     "YANIKKEN kaydet.".format(region.ratio_full * 100),
                 )
                 return
@@ -304,78 +396,95 @@ class CalibrationTab(QWidget):
                 )
                 return
             region.bar_geom = geom
+        elif name == CALIB_MP:
+            # MP de barın YERİNDEN okunur (dolu sütun oranı). Bulunamazsa
+            # kayıt reddedilmez; eski renk-oranı yoluna düşülür.
+            region.bar_geom = vision.detect_bar_geometry(
+                image, ref, vision.MP_DETECT_ROW_RUN)
         elif name == CALIB_PARTY:
+            # Çerçeve elle çizildiği için 2 üyelik yükseklik birkaç piksel hatalı
+            # olabilir; satır aralığı hatası 7-8. üyeye kadar katlanıp birikir.
+            # İki üyenin barının satır içindeki yerinden gerçek aralık bulunur
+            # ve çerçeve yüksekliği ona göre düzeltilir.
+            # Ölçüm yeni yükseklikte tekrarlanır (ilk düzeltme 1-2 px eksik
+            # kalabiliyor); değişmeyince durur.
+            for _ in range(3):
+                fixed = party_pitch_corrected(image, rect, ref)
+                if fixed is None or fixed == tuple(rect):
+                    break
+                new_image = self.ctx.scanner.region(fixed)
+                if new_image is None or not new_image.size:
+                    break
+                rect, image = fixed, new_image
+            if tuple(rect) != tuple(region.rect):
+                region = CalibrationRegion(name, rect=rect)
+                region.ref_color = ref
+                region.ratio_full = max(0.01, vision.match_ratio(image, ref))
             geom = self._party_geometry(image, region)
             if geom is None:
                 return
             region.bar_geom = geom
 
         self.ctx.calibration.save_region(region)
+        if name == CALIB_SKILL_BAR:
+            self._test_skill_read(rect)
         if not self.ctx.calibration.reference:
             self.ctx.calibration.set_reference_from_scanner(self.ctx.scanner)
         frame.close()
         self._frames.pop(name, None)
         self._refresh_toggle()
         self.refresh_list()
+        self.calibrationPersist.emit()   # önce diske yaz, sonra değişti de
         self.changed.emit()
+
+    def _test_skill_read(self, rect):
+        """Skill bar kaydedilince 1. sayfa okunmayı denenir (yalnız kontrol;
+        başarısızlık kaydı engellemez). Sonuç "Skill oku" butonunu açar/kapar."""
+        scanner = self.ctx.scanner
+
+        def done(result):
+            ok = bool(result and result.get("ok"))
+            self.ctx.calibration.set_skills_ok(CALIB_SKILL_BAR, ok)
+            self.changed.emit()
+            if ok:
+                skills = result["pages"][0]["skills"]
+                names = ", ".join("{}: {}".format(f["key"], f["name"]) for f in skills)
+                QMessageBox.information(
+                    self, "Skill çubuğu",
+                    "Skiller okunabildi ({} skill).\n\n{}\n\n"
+                    "Atak sekmesindeki \"Skill oku\" butonu artık kullanılabilir."
+                    .format(len(skills), names),
+                )
+            else:
+                reason = (result or {}).get("error") or "bilinmeyen hata"
+                QMessageBox.warning(
+                    self, "Skill çubuğu",
+                    "Bölge kaydedildi ama skiller okunamadı ({}).\n\n"
+                    "Çerçevenin 1. sayfanın 10 slotunu tam kapsadığından ve "
+                    "barda en az bir skill olduğundan emin olup tekrar kaydet."
+                    .format(reason),
+                )
+
+        run_async(lambda: skillbar_reader.read_from_scanner(scanner, rect, "", all_pages=False),
+                  done)
 
     def _party_geometry(self, image, region):
         """İlk 2 üyenin satırından bar geometrisini çıkarır ve DOĞRULAR.
 
-        Satır yüksekliği seçilen alanın yarısıdır (mevcut tasarım). Geometri
-        iki satır için AYRI AYRI çıkarılır; ikisi birbirini tutmuyorsa çerçeve
-        tam 2 üyeyi kapsamıyor demektir ve kayıt reddedilir. Kullanıcı sonucu
+        Kayıt için iki üyenin de barı bulunmalı, en az BİRİNİN canı tam dolu
+        olmalı (barın sağ ucu yalnız tam canda görünür). Kullanıcı sonucu
         gözüyle doğrulasın diye iki üyenin okunan canı gösterilir.
         """
-        height = image.shape[0]
-        geoms, rows = [], []
-        for index in range(PARTY_CALIB_ROWS):
-            top = int(round(index * height / float(PARTY_CALIB_ROWS)))
-            bottom = int(round((index + 1) * height / float(PARTY_CALIB_ROWS)))
-            row = image[top:bottom]
-            rows.append(row)
-            # Üyelerden biri debuff yemişse ortak referans renk onun satırında
-            # tutmaz; o yüzden satırın kendi rengiyle de bir kez denenir.
-            geom = (vision.detect_bar_geometry(row, region.ref_color)
-                    or vision.detect_bar_geometry(row, None))
-            geoms.append(geom)
-
-        if geoms[0] is None or geoms[1] is None:
-            missing = 1 if geoms[0] is None else 2
-            QMessageBox.warning(
-                self, "Kalibrasyon",
-                "{}. üyenin can barı bulunamadı.\n\nÇerçeve TAM 2 ÜYEYİ "
-                "kapsamalı ve kayıt sırasında partide en az 2 kişi olmalı."
-                .format(missing),
-            )
+        geom, info = party_geometry_from_image(image, region.ref_color)
+        if geom is None:
+            QMessageBox.warning(self, "Kalibrasyon", info)
             return None
-
-        width = image.shape[1]
-        left = abs(geoms[0].x0f - geoms[1].x0f) * width
-        right = abs(geoms[0].x1f - geoms[1].x1f) * width
-        if left > 3.0 or right > 3.0:
-            QMessageBox.warning(
-                self, "Kalibrasyon",
-                "İki üyenin barı aynı yerde çıkmadı (sol {:.0f} px, sağ {:.0f} px "
-                "fark).\n\nÇerçeve tam 2 üyeyi kapsamıyor olabilir; üst ve alt "
-                "kenarı üyelerin satır sınırlarına hizala.".format(left, right),
-            )
-            return None
-
-        geom = vision.BarGeometry(
-            (geoms[0].x0f + geoms[1].x0f) / 2.0,
-            (geoms[0].x1f + geoms[1].x1f) / 2.0,
-            (geoms[0].y0f + geoms[1].y0f) / 2.0,
-            (geoms[0].y1f + geoms[1].y1f) / 2.0,
-        )
-        percents = [vision.bar_percent_by_empty(row, geom) for row in rows]
         QMessageBox.information(
             self, "Kalibrasyon",
             "Parti barı kaydedildi.\n\nOkunan canlar:\n"
             "  1. üye: %{:.0f}\n  2. üye: %{:.0f}\n\n"
-            "İkisi de tam canlıyken kaydettiysen bu değerler %97-100 arasında "
-            "olmalı. Değilse çerçeveyi düzeltip tekrar kaydet."
-            .format(percents[0], percents[1]),
+            "Partideki kişi sayısını bulmak için Priest sekmesinde "
+            "\"Partiyi tara\" butonuna bas.".format(info[0], info[1]),
         )
         return geom
 
@@ -383,6 +492,7 @@ class CalibrationTab(QWidget):
         self.ctx.calibration.delete_region(name)
         self.refresh_list()
         self.show_frames([name])
+        self.calibrationPersist.emit()
         self.changed.emit()
 
     # ------------------------------------------------------------------ canlı
@@ -393,20 +503,25 @@ class CalibrationTab(QWidget):
             if image is None or image.size == 0:
                 frame.set_reading("görüntü yok")
                 continue
-            if name == CALIB_RPR:
+            if name in CALIB_RPR_REGIONS:
                 saved = self.ctx.calibration.get(name)
-                ref = (saved.ref_color if saved.saved and saved.ref_color
-                       else vision.vivid_dominant_color(image))
-                ratio = vision.color_presence_ratio(image, ref) if ref else 0.0
+                # Ölçümle aynı: sabit RPR rengi + yalnız kılıç şekli.
+                ratio = rpr_guide.burnt_ratio(image, name)
                 if saved.saved and saved.ref_color:
                     trigger = saved.ratio_full * RPR_TRIGGER_FRACTION
-                    frame.set_reading("yanık %{:.1f} · {}".format(
-                        ratio * 100, "KIRIK" if ratio >= trigger else "sağlam"))
+                    # Dar çerçeveye sığsın: okunan / eşik (kırıkken !)
+                    frame.set_reading("%{:.0f}/%{:.0f}{}".format(
+                        ratio * 100, trigger * 100, "!" if ratio >= trigger else ""))
                 else:
-                    frame.set_reading("yanık %{:.1f}".format(ratio * 100))
+                    frame.set_reading("%{:.0f}".format(ratio * 100))
                 continue
             if name == CALIB_TARGET and vision.region_std(image) < 1.0:
                 frame.set_reading("önce bir mob seç")
+                continue
+            if name == CALIB_PARTY:
+                # Parti hizalaması bölme çizgilerine bakılarak yapılır; canlı %
+                # gerekmez. Okuma boş bırakılır ki çerçeve daha dar olabilsin.
+                frame.set_reading("")
                 continue
             saved = self.ctx.calibration.get(name)
             if saved.saved and saved.bar_geom is not None:
@@ -415,7 +530,10 @@ class CalibrationTab(QWidget):
                 if name == CALIB_PARTY:
                     # Parti kaydı 2 üyelik alan; okuma TEK satır üstünden.
                     image = image[:max(1, image.shape[0] // PARTY_CALIB_ROWS)]
-                percent = vision.bar_percent_by_empty(image, geom)
+                if name == CALIB_MP:
+                    percent = vision.bar_percent_by_lit(image, geom)
+                else:
+                    percent = vision.bar_percent_by_empty(image, geom)
             elif saved.saved and saved.ref_color:
                 percent = vision.bar_percent(
                     image, saved.ref_color, ratio_full=saved.ratio_full
@@ -426,4 +544,4 @@ class CalibrationTab(QWidget):
                 strip = max(2, int(image.shape[1] * 0.15))
                 ref = vision.saturated_dominant_color(image[:, :strip])
                 percent = vision.fill_fraction_by_column(image, ref)
-            frame.set_reading("şu an %{:.0f} okuyorum".format(percent))
+            frame.set_reading("şu an %{:.0f}".format(percent))

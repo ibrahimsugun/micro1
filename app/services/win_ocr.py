@@ -29,7 +29,8 @@ def read_text(image, upscale=3, timeout=20.0) -> str:
     try:
         cv2.imwrite(path, big)
         result = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", SCRIPT, path],
+            ["powershell", "-NoProfile", "-NoLogo", "-NonInteractive",
+             "-ExecutionPolicy", "Bypass", "-File", SCRIPT, path],
             capture_output=True, timeout=timeout, creationflags=CREATE_NO_WINDOW)
         return result.stdout.decode("utf-8", "replace").strip()
     except Exception:

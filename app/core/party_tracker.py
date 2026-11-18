@@ -22,6 +22,12 @@ from ..constants import (
 )
 from . import vision
 
+PARTY_DEAD_PERCENT = 1.0    # bunun altı ölü sayılır, heal atılmaz
+# Ölü görünen satırlar ve son üyenin bir altı (yeni üye girdi mi) her karede
+# değil, bu aralıkla okunur: ölü üyeye zaten heal atılmıyor, yeni üye de en
+# geç bu kadar gecikmeyle fark edilir. Diriltilen üye de en geç bu sürede.
+PARTY_SLOW_ROW_S = 1.0
+
 
 class PartyTracker:
     """Thread güvenli; hem heal modülü hem de UI okuyucusu çağırabilir."""
@@ -36,6 +42,9 @@ class PartyTracker:
         self._last_scan = 0.0
         self._force_scan = True
         self._manual_count = None      # None = otomatik say, 0 = solo, 1-8 = sabit
+        self.count_changed = None      # callable(n): ekrana göre sayı değişince (thread'den)
+        self._prev = {}                # satır -> son okuma (ölü satırı yavaş okumak için)
+        self._watch_at = 0.0           # son üyenin altı en son ne zaman okundu
 
     # ------------------------------------------------------------------ arayüz
     def request_rescan(self):
@@ -49,9 +58,16 @@ class PartyTracker:
         with self._lock:
             self._manual_count = None if count is None else max(0, int(count))
             self._force_scan = True
+            self._reset_slow()
             # Kare değişmeden ayar değişti; önbellek geçersiz kılınmazsa eski
             # üye listesi dönerdi (solo seçilince parti kaybolmazdı).
             self._last_stamp = None
+
+    def _reset_slow(self):
+        """Sayı değişince satırlar kayabilir: yavaş-okuma işaretleri sıfırlanır
+        (ölü sanılan satıra artık canlı başka üye gelmiş olabilir)."""
+        self._prev = {}
+        self._watch_at = 0.0
 
     def manual_count(self):
         with self._lock:
@@ -92,7 +108,12 @@ class PartyTracker:
         ref = region.ref_color
         ratio_full = region.ratio_full
         geom = region.bar_geom
-        limit = MAX_PARTY_MEMBERS if manual is None else min(manual, MAX_PARTY_MEMBERS)
+        if manual is None:
+            limit = MAX_PARTY_MEMBERS
+        else:
+            # Son üyenin BİR ALTI da okunur: partiye biri girerse orada bar
+            # belirir ve sayı artar (bkz. _follow_count).
+            limit = min(manual + 1, MAX_PARTY_MEMBERS)
 
         members = []
         for i in range(limit):
@@ -102,20 +123,42 @@ class PartyTracker:
             if row_rect is None:
                 break
             rx, ry, rw, rh = row_rect
-            center = (rx + rw // 2, ry + rh // 2)
+            if geom is not None:
+                # Tıklama HP barının ortasına: satır ortası MP barı ile ad
+                # arasındaki boşluğa denk geliyordu.
+                center = (int(round(rx + (geom.x0f + geom.x1f) / 2.0 * rw)),
+                          int(round(ry + (geom.y0f + geom.y1f) / 2.0 * rh)))
+            else:
+                center = (rx + rw // 2, ry + rh // 2)
+            if manual is not None:
+                if i >= manual:
+                    # Son üyenin altı: saniyede bir okunur.
+                    if now - self._watch_at < PARTY_SLOW_ROW_S:
+                        break
+                    self._watch_at = now
+                else:
+                    prev = self._prev.get(i)
+                    if (prev is not None and prev["percent"] < PARTY_DEAD_PERCENT
+                            and now - prev["read_at"] < PARTY_SLOW_ROW_S):
+                        members.append(prev)    # ölü: son okuma kullanılır
+                        continue
             img = self._scanner.region(row_rect)
-            if img is None:
+            if img is None or img.shape[0] < rh - 1 or img.shape[1] < rw - 1:
                 members.append({
                     "index": i, "present": False, "percent": 0.0,
                     "center": center, "rect": row_rect, "state": None,
                 })
                 continue
-            if manual is not None:
-                # Sayı elle verildi: bu satır tanım gereği üyedir. Varlık
-                # testi hiç çalışmaz -> satır başına iki HSV geçişi düşer.
+            if manual is not None and i < manual:
+                # Sayı elle verildi: bu satır üye kabul edilir, varlık testi
+                # yapılmaz (işlemci). Boş satıra tıklamayı heal modülünün
+                # tıklama öncesi kontrolü (row_present_now) önler.
                 present = True
             elif geom is not None:
+                # Otomatik sayım ya da son üyenin bir altı (yeni üye girdi mi)
                 present = vision.band_row_present(img, geom)
+            elif manual is not None:
+                present = False        # eski kayıt (geometri yok): alt satır izlenmez
             else:
                 # Geometri yoksa eski yol (kayıtlı kırmızı tonu + karanlık).
                 present = vision.party_row_present(img, ref)
@@ -128,18 +171,27 @@ class PartyTracker:
             else:
                 percent = vision.bar_percent(img, ref, ratio_full=ratio_full)
                 state = None
-            members.append({
+            member = {
                 "index": i,
                 "present": present,
                 "percent": percent,
                 "center": center,
                 "rect": row_rect,
                 "state": state,
-            })
+                "read_at": now,
+            }
+            members.append(member)
+            if manual is not None and i < manual:
+                self._prev[i] = member
 
+        changed_to = None
         with self._lock:
             if manual is not None:
-                self._count = len(members)
+                changed_to = self._follow_count(members, manual, geom is not None)
+                if changed_to is not None:
+                    self._manual_count = manual = changed_to
+                    self._reset_slow()
+                self._count = min(manual, len(members))
             elif rescan:
                 count = 0
                 for m in members:
@@ -150,18 +202,109 @@ class PartyTracker:
                 self._last_scan = now
                 self._force_scan = False
             count = self._count
-            # Üye sayısı dışındaki satırlar listelenmez.
+            # Üye sayısı dışındaki satırlar listelenmez; sayı içindeki boş
+            # satır da (present=False) listede kalır ama hiçbir seçimde
+            # kullanılmaz -> asla tıklanmaz.
             self._members = members[:count]
             self._last_stamp = stamp
-            return list(self._members)
+            result = list(self._members)
+        if changed_to is not None and self.count_changed is not None:
+            try:
+                self.count_changed(changed_to)
+            except Exception:
+                pass
+        return result
+
+    def _follow_count(self, members, manual, checked):
+        """Elle verilen sayıyı ekrana göre izler (kilit içinde çağrılır).
+
+        Gözlenen sayı = baştan kesintisiz "üye var" satırları; farklıysa sayı
+        HEMEN değişir (bekleme yok). 0 gözlemi yok sayılır (parti penceresi
+        kapalı / oyun örtülü olabilir; "solo"ya düşüp izlemeyi bırakmasın).
+        Dönüş: yeni sayı ya da None.
+        """
+        if not checked:
+            return None
+        observed = 0
+        for m in members:
+            if not m["present"]:
+                break
+            observed += 1
+        if observed == manual or observed == 0:
+            return None
+        return observed
+
+    def row_present_now(self, index):
+        """Tıklamadan hemen önce: bu satırda EN SON karede hâlâ üye var mı?"""
+        region = self._calib.get(CALIB_PARTY)
+        if not region.saved or region.bar_geom is None:
+            return True                # eski kayıt: kontrol edilemez
+        row_rect = self._calib.party_member_rect(index)
+        img = self._scanner.region(row_rect) if row_rect else None
+        if img is None or img.shape[0] < row_rect[3] - 1:
+            return False
+        return vision.band_row_present(img, region.bar_geom)
+
+    def mark_absent(self, index):
+        """Tıklama öncesi kontrol satırı BOŞ buldu: üye partiden çıkmış.
+
+        Oyun listeyi yukarı kaydırdığı için boş satırın altı da boştur; sayı
+        hemen o satırın sırasına indirilir. Yoksa boş satır "en düşük can"
+        olarak seçilmeye devam eder ve 30 sn'lik taramaya kadar diğer üyelere
+        heal gitmezdi. 1. satır boşsa (parti penceresi kapalı / oyun örtülü
+        olabilir) sayıya dokunulmaz.
+        """
+        with self._lock:
+            manual = self._manual_count
+            if not manual or index <= 0 or index >= manual:
+                return
+            self._manual_count = index
+            self._reset_slow()
+            self._count = min(self._count, index)
+            self._members = self._members[:index]
+            self._last_stamp = None
+        if self.count_changed is not None:
+            try:
+                self.count_changed(index)
+            except Exception:
+                pass
+
+    def scan_members(self, fresh=True):
+        """'Partiyi tara': satırları SIRAYLA kontrol eder, ilk boş satırda durur.
+
+        1. satır üye mi → 2. satır üye mi → ... ilk üye olmayan satırın sırası
+        üye sayısıdır (ör. 4. satır boşsa partide 3 kişi var). Canların tam
+        dolu olması gerekmez: varlık testi dolu kısmın soldan dolmasına ve
+        tek renk olmasına bakar, ölü üyeyi de (tamamen karanlık bar + ad) tanır.
+        Dönüş: bulunan üye sayısı ya da kalibrasyon eksikse None.
+        """
+        region = self._calib.get(CALIB_PARTY)
+        if not region.saved or not region.rect or region.bar_geom is None:
+            return None
+        if fresh:
+            self._scanner.wait_for_frame(self._scanner.stamp(), 1.0)   # taze kare
+        count = 0
+        for i in range(MAX_PARTY_MEMBERS):
+            row_rect = self._calib.party_member_rect(i)
+            img = self._scanner.region(row_rect) if row_rect else None
+            if img is None or img.shape[0] < row_rect[3] - 1 or img.shape[1] < row_rect[2] - 1:
+                break                      # satır ekranın dışına taşıyor
+            if not vision.band_row_present(img, region.bar_geom):
+                break
+            count += 1
+        return count
 
     # ------------------------------------------------------------------ seçim
-    def lowest_below(self, threshold):
-        """Eşik altındaki en düşük HP'li üye (yoksa None)."""
-        candidates = [m for m in self.members() if m["present"] and m["percent"] < threshold]
+    def lowest_below(self, threshold, exclude=()):
+        """Eşik altındaki en düşük HP'li üye (yoksa None). exclude: atlanacak sıralar."""
+        # Can ~%0 = ölü üye (bar tamamen karanlık): heal diriltmez, atlanır.
+        candidates = [m for m in self.members()
+                      if m["present"] and m["index"] not in exclude
+                      and PARTY_DEAD_PERCENT <= m["percent"] < threshold]
         if not candidates:
             return None
         return min(candidates, key=lambda m: m["percent"])
 
     def count_below(self, threshold) -> int:
-        return sum(1 for m in self.members() if m["present"] and m["percent"] < threshold)
+        return sum(1 for m in self.members()
+                   if m["present"] and PARTY_DEAD_PERCENT <= m["percent"] < threshold)

@@ -40,6 +40,7 @@ from PyQt5.QtWidgets import (
 from ..constants import (
     APP_NAME,
     CALIB_LABELS,
+    CALIB_SKILL_BAR,
     MODULE_ATTACK,
     MODULE_BUFF,
     MODULE_CLICKER,
@@ -67,12 +68,12 @@ from .tabs.other_tab import OtherTab
 from .tabs.priest_tab import PriestTab
 from .theme import GREEN, GREEN_SOFT, MUTED, RED, RED_SOFT, TEXT
 from .widgets.card import Card, field_label, field_row
-from .widgets.common import HotkeyButton, PercentSlider, StatusChip
+from .widgets.common import AnimatedComboBox, HotkeyButton, PercentSlider, StatusChip
 from .widgets.nav_tabs import NavTabs
 from .widgets.telegram_card import TelegramCard
 
-PANEL_WIDTH = 340
-PANEL_HEIGHT = 660
+PANEL_WIDTH = 460
+PANEL_HEIGHT = 845      # açılış yüksekliği (ekrana sığmazsa küçülür)
 OPACITY_MIN = 25        # pencere tamamen görünmez olmasın
 NEUTRAL_SOFT = "#e4e9f1"
 
@@ -103,7 +104,7 @@ class MainWindow(QWidget):
 
         self.setWindowTitle(APP_NAME)
         self.setMinimumWidth(PANEL_WIDTH)
-        self.resize(PANEL_WIDTH, PANEL_HEIGHT)
+        self.resize(PANEL_WIDTH, self._panel_height())
 
         self.overlay = OverlayWindow()
         self.live_view = LiveViewWindow(self.ctx.scanner)
@@ -176,7 +177,7 @@ class MainWindow(QWidget):
         self.beep_check.setChecked(True)
         self.beep_check.setToolTip("Ölüm tespiti ve modül hatasında bip çalar.")
         self.tray_check = QCheckBox("Tepsiye küçült", self.checks_row)
-        self.tray_check.setChecked(True)
+        self.tray_check.setChecked(False)
         self.tray_check.setToolTip(
             "Kapat düğmesi programı kapatmak yerine tepsiye küçültür."
         )
@@ -208,6 +209,9 @@ class MainWindow(QWidget):
         self.priest_tab = PriestTab(self.manager, self.hotkeys, self)
         self.other_tab = OtherTab(self.manager, self.hotkeys, self.recorder, self)
         self.calibration_tab = CalibrationTab(self.ctx, self.party, self)
+        self.calibration_tab.changed.connect(self.attack_tab.refresh_skill_read_state)
+        self.calibration_tab.calibrationPersist.connect(self._persist_calibration)
+        self.attack_tab.calibrateSkillBarRequested.connect(self._open_skillbar_calibration)
         self.info_tab = InfoTab(self)
         self.credentials = CredentialStore(
             os.path.dirname(os.path.abspath(self.settings.path))
@@ -236,6 +240,9 @@ class MainWindow(QWidget):
             lambda: self.ctx.scanner.mode() == MODE_WINDOW
             or self.ctx.state.game_focused.is_set())
         self.dc_guard.message.connect(self._tg_send)
+        self.dc_guard.soft_notify = self.telegram_card.soft_notify_enabled()
+        self.telegram_card.soft_notify_check.toggled.connect(
+            lambda v: setattr(self.dc_guard, "soft_notify", bool(v)))
         self.dc_guard.photo.connect(
             lambda data, caption: self.telegram.send_photo(data, caption))
         self.dc_guard.otp_channel_ready = (
@@ -266,7 +273,7 @@ class MainWindow(QWidget):
         self.settings_box = Card("Program ayarları", self)
         self.settings_box.setToolTip("Profilden bağımsız program ayarları.")
 
-        self.profile_combo = QComboBox(self.settings_box)
+        self.profile_combo = AnimatedComboBox(self.settings_box)
         self.profile_combo.setToolTip(
             "Tüm modül ayarları ve kalibrasyon kayıtları profile bağlıdır."
         )
@@ -347,7 +354,7 @@ class MainWindow(QWidget):
                     self.other_tab, self.calibration_tab):
             tab.changed.connect(self._on_changed)
         for header in (self.general_tab.header, self.attack_tab.header,
-                       self.priest_tab.heal_header, self.priest_tab.buff_header,
+                       self.priest_tab.header,
                        self.other_tab.header):
             header.hotkeyChanged.connect(lambda _norm: self._rebuild_bindings())
         for button in (self.other_tab.record_hotkey, self.other_tab.stop_hotkey,
@@ -358,7 +365,6 @@ class MainWindow(QWidget):
         self.profile_combo.currentIndexChanged.connect(self._on_profile_selected)
         self.capture_title_button.clicked.connect(self._capture_title_delayed)
         self.window_edit.textChanged.connect(self._on_title_edited)
-        self.info_tab.testKeyRequested.connect(self._send_test_key)
         self.master_hotkey.keyChanged.connect(lambda _: self._rebuild_bindings())
         self.login_tab.hotkeyChanged.connect(lambda _: self._rebuild_bindings())
         self.panic_hotkey.keyChanged.connect(lambda _: self._rebuild_bindings())
@@ -382,7 +388,12 @@ class MainWindow(QWidget):
         return scroll
 
     def _build_tray(self):
-        icon = self.style().standardIcon(QStyle.SP_ComputerIcon)
+        from PyQt5.QtGui import QIcon
+
+        from ..constants import resource_path
+        icon = QIcon(resource_path("program.png"))
+        if icon.isNull():                       # güvence: logo bulunamazsa eski ikon
+            icon = self.style().standardIcon(QStyle.SP_ComputerIcon)
         self.setWindowIcon(icon)
         self.tray = QSystemTrayIcon(icon, self)
         self.tray.setToolTip(APP_NAME)
@@ -413,6 +424,10 @@ class MainWindow(QWidget):
             lambda msg: QMessageBox.warning(self, "Kısayollar", msg)
         )
         self.priest_tab.partyCountChanged.connect(self.party.set_manual_count)
+        for mid in (MODULE_HEAL, MODULE_BUFF):
+            module = self.manager.get(mid)
+            if module is not None and hasattr(module, "partyEmpty"):
+                module.partyEmpty.connect(self._on_party_empty)
         self.status_reader.resolutionMismatch.connect(self._on_resolution_changed)
         self.death_guard.deathDetected.connect(self._on_death)
         self.death_guard.recovered.connect(self._on_recovered)
@@ -491,8 +506,8 @@ class MainWindow(QWidget):
             "app::panic": self.panic_hotkey.key(),
             "module::" + MODULE_POT: self.general_tab.header.hotkey_value(),
             "module::" + MODULE_ATTACK: self.attack_tab.header.hotkey_value(),
-            "module::" + MODULE_HEAL: self.priest_tab.heal_header.hotkey_value(),
-            "module::" + MODULE_BUFF: self.priest_tab.buff_header.hotkey_value(),
+            # Priest tek anahtar: kısayol heal kimliğiyle kayıtlı, ikisini açar.
+            "module::" + MODULE_HEAL: self.priest_tab.header.hotkey_value(),
             "module::" + MODULE_CLICKER: self.other_tab.header.hotkey_value(),
         }
         bindings.update({
@@ -588,8 +603,8 @@ class MainWindow(QWidget):
         checks = {
             MODULE_POT: self.general_tab.header.check,
             MODULE_ATTACK: self.attack_tab.header.check,
-            MODULE_HEAL: self.priest_tab.heal_header.check,
-            MODULE_BUFF: self.priest_tab.buff_header.check,
+            MODULE_HEAL: self.priest_tab.header.check,
+            MODULE_BUFF: self.priest_tab.header.check,
             MODULE_CLICKER: self.other_tab.header.check,
         }
         if module_id in checks:
@@ -599,14 +614,14 @@ class MainWindow(QWidget):
     def _on_changed(self):
         if self._loading:
             return
+        if getattr(self, "_calib_just_saved", False):
+            self._calib_just_saved = False   # kalibrasyon zaten diske yazıldı
+            return
         self.settings.mark_dirty()
         self._update_title()
 
     def _update_title(self):
-        mark = " •" if self.settings.dirty else ""
-        self.setWindowTitle("{} — {}{}".format(
-            APP_NAME, self.settings.current_profile, mark
-        ))
+        self.setWindowTitle(APP_NAME)
 
     def _on_title_edited(self, text):
         self.window_guard.set_title(text)
@@ -625,16 +640,6 @@ class MainWindow(QWidget):
             "Tamam'a bastıktan sonra 3 saniye içinde oyun penceresine geç.",
         )
         QTimer.singleShot(3000, self.window_guard.capture_current)
-
-    def _send_test_key(self):
-        """Faz 0 aracı: girdi yolunu oyun olmadan dener."""
-        QMessageBox.information(
-            self, "Test tuşu",
-            "Tamam'a bastıktan sonra 3 saniye içinde Not Defteri gibi bir "
-            "pencereye geç. Oraya 'A' harfi düşerse girdi arka ucu ({}) "
-            "çalışıyor demektir.".format(self.ctx.input.backend),
-        )
-        QTimer.singleShot(3000, lambda: self.ctx.input.press_key("A"))
 
     def _on_opacity(self, value):
         self.setWindowOpacity(max(OPACITY_MIN, int(value)) / 100.0)
@@ -764,6 +769,16 @@ class MainWindow(QWidget):
         elif module_id == MODULE_CLICKER:
             self.other_tab.force_unchecked()
 
+    def _open_skillbar_calibration(self):
+        """Atak'taki gri "Kalibrasyon eksik" butonu: skill çubuğu çerçevesini açar."""
+        self.tabs.setCurrentWidget(self._scrolls[self.calibration_tab])
+        self.calibration_tab.show_frames([CALIB_SKILL_BAR])
+        QMessageBox.information(
+            self, "Skill çubuğu kalibrasyonu",
+            "Skill çubuğu çerçevesi açıldı.\n\nÇerçeveyi oyundaki 1. skill "
+            "sayfasının 10 slotunun üstüne oturt ve Kaydet'e bas. Kayıtta "
+            "skillerin okunup okunamadığı bildirilir.")
+
     def _on_calibration_missing(self, module_id, missing):
         self._force_unchecked(module_id)
         if self._loading:
@@ -803,6 +818,26 @@ class MainWindow(QWidget):
                     "Kalibrasyon yeni boyuta oranlandı. Kalıcı olması için "
                     "Kaydet'e bas.",
                 )
+
+    def _on_party_empty(self):
+        """'Partiye bas' açıkken parti kontrolü kimseyi bulamadı: parti bozuldu.
+
+        MODÜLLER pasife alınır (tikleri kalkar); MASTER AÇIK kalır ki durum
+        izleme (ölüm/DC koruması, canlı okuma) sürsün.
+        """
+        stopped = []
+        for mid in (MODULE_POT, MODULE_ATTACK, MODULE_HEAL, MODULE_BUFF, MODULE_CLICKER):
+            module = self.manager.get(mid)
+            if module is None or not module.enabled:
+                continue
+            self.manager.request_enable(mid, False)
+            self._force_unchecked(mid)
+            stopped.append(MODULE_LABELS.get(mid, mid))
+        if not stopped:
+            return
+        self._set_banner("PARTİ BOZULDU — modüller pasife alındı", RED)
+        self._tg_notify("⚠️ Partide kimse kalmadı (parti bozuldu): modüller pasife "
+                        "alındı ({}). Master açık.".format(", ".join(stopped)))
 
     def _on_death(self):
         self._set_banner("ÖLÜM KORUMASI — modüller duraklatıldı", RED)
@@ -853,9 +888,7 @@ class MainWindow(QWidget):
         self.telegram.send(text, markup=FORCE_REPLY_OTP)
 
     def _on_otp_mode(self, active):
-        if not active:
-            self.telegram.send("↩️ OTP modu bitti — komut moduna dönüldü.",
-                               markup=KEYBOARD_COMMANDS)
+        pass
 
     def _tg_status_async(self):
         """Ekran yakalama GUI'yi dondurmasın: rapor ayrı thread'de hazırlanır."""
@@ -951,7 +984,16 @@ class MainWindow(QWidget):
                 "geri dönersin."
             )
             self.setMinimumWidth(PANEL_WIDTH)
-            self.resize(PANEL_WIDTH, PANEL_HEIGHT)
+            self.resize(PANEL_WIDTH, self._panel_height())
+
+    def _panel_height(self) -> int:
+        """PANEL_HEIGHT; ekranın kullanılabilir yüksekliğine sığmazsa kırpılır."""
+        from PyQt5.QtWidgets import QApplication
+        screen = QApplication.primaryScreen()
+        if screen is None:
+            return PANEL_HEIGHT
+        avail = screen.availableGeometry().height() - 40   # başlık çubuğu payı
+        return max(400, min(PANEL_HEIGHT, avail))
 
     def mouseDoubleClickEvent(self, event):
         if self._compact:
@@ -1016,7 +1058,7 @@ class MainWindow(QWidget):
         self._loading = True
         self._pending_missing = []
         try:
-            saved_title = self.settings.app_get("game_window_title", "") or ""
+            saved_title = self.settings.app_get("game_window_title", "Knight OnLine Client") or "Knight OnLine Client"
             if APP_NAME.lower() in saved_title.lower():
                 # Eski sürümde panelin kendi başlığı kaydedilebiliyordu.
                 saved_title = ""
@@ -1026,7 +1068,7 @@ class MainWindow(QWidget):
             self.panic_hotkey.set_key(self.settings.app_get("panic_hotkey", "end"))
             self.on_top_check.setChecked(bool(self.settings.app_get("always_on_top", False)))
             self.beep_check.setChecked(bool(self.settings.app_get("beep_enabled", True)))
-            self.tray_check.setChecked(bool(self.settings.app_get("tray_enabled", True)))
+            self.tray_check.setChecked(bool(self.settings.app_get("tray_enabled", False)))
             self.overlay_check.setChecked(bool(self.settings.app_get("overlay_enabled", False)))
             self.opacity_slider.set_value(int(self.settings.app_get("window_opacity", 100)))
             self._on_opacity(self.opacity_slider.value())
@@ -1052,6 +1094,7 @@ class MainWindow(QWidget):
 
             self.general_tab.from_dict(self.settings.get_section("General"))
             self.attack_tab.from_dict(self.settings.get_section("Attack"))
+            self.attack_tab.refresh_skill_read_state()
             self.priest_tab.from_dict(self.settings.get_section("Priest"))
             self.party.set_manual_count(self.priest_tab.party_count_value())
             self.other_tab.from_dict(self.settings.get_section("Clicker"))
@@ -1091,9 +1134,11 @@ class MainWindow(QWidget):
                 MODULE_BUFF: self.priest_tab.pending_buff_enabled(),
                 MODULE_CLICKER: self.other_tab.pending_enabled(),
             }
+            # Profilde KAPALI olan modül de kapatılır: aksi halde profil
+            # değişince önceki profilde açık kalan modül arka planda çalışırdı
+            # (tik kapalı görünürken).
             for module_id, value in wanted.items():
-                if value:
-                    self.manager.request_enable(module_id, True)
+                self.manager.request_enable(module_id, bool(value))
         finally:
             self._loading = False
 
@@ -1118,6 +1163,25 @@ class MainWindow(QWidget):
         self.settings.set_section("Attack", self.attack_tab.to_dict())
         self.settings.set_section("Priest", self.priest_tab.to_dict())
         self.settings.set_section("Clicker", self.other_tab.to_dict())
+
+    def _persist_calibration(self):
+        """Çerçeve kaydında YALNIZ kalibrasyonu profile yazar; diğer sekmelerin
+        kaydedilmemiş değişikliklerine dokunmaz (onlar ana Kaydet'i bekler)."""
+        others_dirty = self.settings.dirty   # başka sekmede kaydedilmemiş iş var mı
+        self.settings.set_section("Calibration", self.ctx.calibration.to_dict())
+        try:
+            self.settings.save()
+            # Hemen ardından gelen kalibrasyon 'changed'i kirli saymasın; diğer
+            # sekmelerin kaydedilmemiş değişikliği varsa kapanış sorusu korunur.
+            self._calib_just_saved = True
+            if others_dirty:
+                self.settings.mark_dirty()
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Kalibrasyon",
+                "Kalibrasyon diske yazılamadı:\n{}\n\nAna 'Kaydet' ile tekrar dene."
+                .format(exc),
+            )
 
     def save_settings(self):
         self._collect_into_settings()
@@ -1168,8 +1232,15 @@ class MainWindow(QWidget):
             GREEN_SOFT if target_on else NEUTRAL_SOFT,
         )
         broken = snapshot.get("rpr_broken")
+        rpr_ratio = snapshot.get("rpr_ratio")
+        rpr_trigger = snapshot.get("rpr_trigger")
+        if rpr_ratio is None or not rpr_trigger:
+            rpr_text = "kırık" if broken else "sağlam"
+        else:
+            # Canlı değer: okunan yanık % / tetik eşiği %
+            rpr_text = "%{:.0f} / %{:.0f}".format(rpr_ratio * 100, rpr_trigger * 100)
         self.chip_rpr.set_value(
-            "kırık" if broken else "sağlam",
+            rpr_text,
             RED if broken else GREEN,
             RED_SOFT if broken else GREEN_SOFT,
         )
@@ -1181,6 +1252,9 @@ class MainWindow(QWidget):
         if self.ctx.scanner.mode() == MODE_WINDOW:
             # Arka plan modunda görüntü doğrudan oyun penceresinden alınır;
             # panelin üstünü kapatması ölçümü bozamaz.
+            return
+        if self.settings.app_get("suppress_overlap_warning", False):
+            self._warned_overlap = True
             return
         saved = [self.ctx.calibration.rect(n)
                  for n in self.ctx.calibration.saved_names()]
@@ -1195,13 +1269,26 @@ class MainWindow(QWidget):
             if (px[0] < rect[0] + rect[2] and rect[0] < px[0] + px[2]
                     and px[1] < rect[1] + rect[3] and rect[1] < px[1] + px[3]):
                 self._warned_overlap = True
-                QMessageBox.warning(
-                    self, "Panel ölçüm alanının üzerinde",
-                    "Program penceresi kalibre edilmiş bir barın üzerine geldi. "
-                    "Bu haldeyken o bardan yanlış değer okunur.\n\n"
-                    "Pencereyi barların dışına taşı (veya kompakt moda geç).",
-                )
+                self._show_overlap_warning()
                 return
+
+    def _show_overlap_warning(self):
+        from PyQt5.QtWidgets import QCheckBox
+        dlg = QMessageBox(
+            QMessageBox.Warning,
+            "Panel ölçüm alanının üzerinde",
+            "Program penceresi kalibre edilmiş bir barın üzerine geldi. "
+            "Bu haldeyken o bardan yanlış değer okunur.\n\n"
+            "Pencereyi barların dışına taşı (veya kompakt moda geç).",
+            QMessageBox.Ok,
+            self,
+        )
+        cb = QCheckBox("Açılışta tekrar gösterme", dlg)
+        dlg.setCheckBox(cb)
+        dlg.exec_()
+        if cb.isChecked():
+            self.settings.app_set("suppress_overlap_warning", True)
+            self.settings.save()
 
     # ================================================================== kapanış
     def closeEvent(self, event):

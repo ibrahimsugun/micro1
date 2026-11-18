@@ -31,6 +31,12 @@ VK_SHIFT = 0x10
 VK_CONTROL = 0x11
 VK_MENU = 0x12
 VK_CAPITAL = 0x14
+SC_BACKSPACE = 0x0E
+VK_BACK = 0x08
+SC_DELETE = 0x53       # extended=True ile Delete tuşu
+VK_DELETE = 0x2E
+SC_END = 0x4F          # extended=True ile End tuşu
+VK_END = 0x23
 
 # "Bir saniye" beklemeleri — insan elinde tam 1000 ms olmaz.
 FIELD_WAIT_MIN_S = 0.95
@@ -272,12 +278,32 @@ class LoginTyper(QObject):
             )
         with self._input.exclusive():
             self.status.emit("Kullanıcı adı yazılıyor…")
+            # ID alanı temizle: sona git → 20× Backspace (önceki oturumdan kalan metin)
+            self._tap(SC_END, VK_END, hwnd, extended=True)
+            self._sleep(random.uniform(0.08, 0.14), hwnd)
+            for _ in range(20):
+                self._check(hwnd)
+                self._input.key_event_locked(SC_BACKSPACE, VK_BACK, up=False)
+                time.sleep(random.uniform(0.025, 0.055))
+                self._input.key_event_locked(SC_BACKSPACE, VK_BACK, up=True)
+                time.sleep(random.uniform(0.030, 0.060))
+            self._sleep(random.uniform(0.08, 0.15), hwnd)
             self._type_text(username, layout, hwnd)
             self._sleep(field_wait(), hwnd)
             self.status.emit("TAB")
             self._tap(SC_TAB, VK_TAB, hwnd)
             self._sleep(random.uniform(0.25, 0.45), hwnd)
             self.status.emit("Şifre yazılıyor…")
+            # Şifre alanı temizle: sona git → 20× Backspace
+            self._tap(SC_END, VK_END, hwnd, extended=True)
+            self._sleep(random.uniform(0.08, 0.14), hwnd)
+            for _ in range(20):
+                self._check(hwnd)
+                self._input.key_event_locked(SC_BACKSPACE, VK_BACK, up=False)
+                time.sleep(random.uniform(0.025, 0.055))
+                self._input.key_event_locked(SC_BACKSPACE, VK_BACK, up=True)
+                time.sleep(random.uniform(0.030, 0.060))
+            self._sleep(random.uniform(0.08, 0.15), hwnd)
             self._type_text(password, layout, hwnd)
             self._sleep(field_wait(), hwnd)
             self.status.emit("ENTER")

@@ -4,6 +4,7 @@ threading.Event kullanılır; okuma kilitsizdir, yazma GUI thread'inden yapılı
 """
 
 import threading
+import time
 
 
 class AppState:
@@ -14,6 +15,25 @@ class AppState:
         self.player_dead = threading.Event()    # ölüm koruması aktif mi
         self.resolution_ok = threading.Event()  # çözünürlük kalibrasyonla uyumlu
         self.resolution_ok.set()
+        # Cast kapısı: cast'li bir "diğer"/priest skili basılınca atak bu ana
+        # kadar durur. Pot/heal bu kapıya bakmaz, çalışmaya devam eder.
+        self._cast_lock = threading.Lock()
+        self._cast_until = 0.0
+
+    def begin_cast(self, seconds: float):
+        """Cast başladı: en az `seconds` boyunca atak duraklatılır."""
+        if seconds <= 0:
+            return
+        until = time.monotonic() + seconds
+        with self._cast_lock:
+            if until > self._cast_until:
+                self._cast_until = until
+
+    def cast_remaining(self) -> float:
+        return max(0.0, self._cast_until - time.monotonic())
+
+    def casting(self) -> bool:
+        return time.monotonic() < self._cast_until
 
     def modules_may_run(self) -> bool:
         """Modüllerin ekran okuyup tuş göndermesine izin var mı?"""

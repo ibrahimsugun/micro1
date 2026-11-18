@@ -1,24 +1,25 @@
 """Genel sekmesindeki tek pot satırı: tık + eşik + tuş (+ F sayfası).
 
-Tek satırlık düzen (kullanıcı kararı — kaydırıcı yerine kutu):
-    [☑ HP potu] [%50] [tuş] [sayfa]
-Kaydırıcı her satıra fazladan bir satır ekliyordu; kutu hem yerden kazandırıyor
-hem de değeri bakışta okutuyor.
+Tek satırlık düzen, eşik satır içi renkli kaydırıcı:
+    [☑ HP potu] [━━━●──── %50] [tuş] [sayfa]
+Kaydırıcı satırla aynı hizada durur (ayrı satır açmaz); rengi satırın
+türünü gösterir (HP kırmızı, MP mavi, minör camgöbeği).
 """
 
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import QCheckBox, QHBoxLayout, QWidget
 
-from .common import PAGE_W, ActionKeyCombo, PageCombo, PercentSpin
+from .common import PAGE_W, ActionKeyCombo, PageCombo, ThresholdSlider
 
 ROW_GAP = 5
+CHECK_W = 84   # "HP potu" / "MP potu" / "Minör" tik + yazı alanı
 
 
 class PotRowWidget(QWidget):
     changed = pyqtSignal()
 
     def __init__(self, caption, tooltip="", with_page=True, default_threshold=50,
-                 parent=None):
+                 color="#2563eb", parent=None):
         super().__init__(parent)
         self.with_page = with_page
 
@@ -29,13 +30,15 @@ class PotRowWidget(QWidget):
         self.check = QCheckBox(caption, self)
         if tooltip:
             self.check.setToolTip(tooltip)
-        row.addWidget(self.check, 1)
+        self.check.setFixedWidth(CHECK_W)   # kaydırıcılar alt alta aynı yerden başlasın
+        row.addWidget(self.check)
 
-        self.threshold = PercentSpin(
-            default_threshold, self,
-            tooltip="Bu yüzdenin ALTINA düşünce tuşa basılır.",
+        self.threshold = ThresholdSlider(
+            default_threshold, color, self,
+            tooltip="Bu yüzdenin ALTINA düşünce tuşa basılır. Sürükle ya da "
+                    "tıklayıp ok tuşlarıyla 1'er ayarla.",
         )
-        row.addWidget(self.threshold)
+        row.addWidget(self.threshold, 1)
 
         self.key_combo = ActionKeyCombo(self)
         row.addWidget(self.key_combo)

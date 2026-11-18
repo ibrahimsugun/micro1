@@ -10,7 +10,7 @@ TIKLAYIP odakladığında tekerlekle değer değiştirebilir. Böylece değişik
 yalnızca bilinçli tıklamayla olur.
 """
 
-from PyQt5.QtCore import QEvent, QObject
+from PyQt5.QtCore import QEvent, QObject, Qt
 from PyQt5.QtWidgets import (
     QAbstractSlider,
     QAbstractSpinBox,
@@ -25,6 +25,15 @@ class WheelGuard(QObject):
     _WIDGETS = (QComboBox, QAbstractSpinBox, QAbstractSlider)
 
     def eventFilter(self, obj, event):
+        # ÖNEMLİ: Qt bu widget'ları varsayılan olarak TEKERLEKLE odaklar
+        # (Qt.WheelFocus) ve odağı tekerlek olayını teslim etmeden ÖNCE verir;
+        # bu yüzden aşağıdaki "odakta değilse" kontrolü hiç tutmuyordu. Widget
+        # ilk gösterildiğinde odak politikası StrongFocus'a çekilir: odak yalnız
+        # TIKLAMA / Tab ile gelir.
+        if event.type() in (QEvent.Polish, QEvent.Show) and isinstance(obj, self._WIDGETS):
+            if obj.focusPolicy() == Qt.WheelFocus:
+                obj.setFocusPolicy(Qt.StrongFocus)
+            return False
         if event.type() == QEvent.Wheel and isinstance(obj, self._WIDGETS):
             if not obj.hasFocus():
                 # Değeri değiştirme; onun yerine paneli kaydır. Olayı viewport'a

@@ -1,0 +1,2131 @@
+{
+  "skillicon_02_1010": {
+    "canonical": "Stroke",
+    "all_names": [
+      "Stroke"
+    ]
+  },
+  "skillicon_01_1010": {
+    "canonical": "Sprint",
+    "all_names": [
+      "Sprint"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_10_1010": {
+    "canonical": "Whipping",
+    "all_names": [
+      "Whipping",
+      "Determination",
+      "Belief"
+    ]
+  },
+  "skillicon_03_1010": {
+    "canonical": "Slash",
+    "all_names": [
+      "Slash"
+    ]
+  },
+  "skillicon_05_1010": {
+    "canonical": "Crash",
+    "all_names": [
+      "Crash"
+    ]
+  },
+  "skillicon_07_1010": {
+    "canonical": "Defense",
+    "all_names": [
+      "Defense"
+    ]
+  },
+  "skillicon_09_1010": {
+    "canonical": "Piercing",
+    "all_names": [
+      "Piercing"
+    ]
+  },
+  "skillicon_55_1052": {
+    "canonical": "Anger Explosion",
+    "all_names": [
+      "Anger Explosion"
+    ]
+  },
+  "skillicon_00_1055": {
+    "canonical": "Hash",
+    "all_names": [
+      "Hash"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_05_1055": {
+    "canonical": "Hoodwink",
+    "all_names": [
+      "Hoodwink",
+      "Wink"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_10_1055": {
+    "canonical": "Shear",
+    "all_names": [
+      "Shear"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_15_1076": {
+    "canonical": "Pierce",
+    "all_names": [
+      "Pierce"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_20_1055": {
+    "canonical": "Leg Cutting",
+    "all_names": [
+      "Leg Cutting"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_25_1055": {
+    "canonical": "Carving",
+    "all_names": [
+      "Carving"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_30_1055": {
+    "canonical": "Sever",
+    "all_names": [
+      "Sever",
+      "Wind"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_35_1055": {
+    "canonical": "Prick",
+    "all_names": [
+      "Prick",
+      "Rage"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_40_1055": {
+    "canonical": "Multiple Shock",
+    "all_names": [
+      "Multiple Shock"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_45_1055": {
+    "canonical": "Cleave",
+    "all_names": [
+      "Cleave"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_50_1055": {
+    "canonical": "Mangling",
+    "all_names": [
+      "Mangling",
+      "Hate"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_35_1076": {
+    "canonical": "Thrust",
+    "all_names": [
+      "Thrust"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_57_1055": {
+    "canonical": "Sword Aura",
+    "all_names": [
+      "Sword Aura",
+      "Echo"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_60_1055": {
+    "canonical": "Sword Dancing",
+    "all_names": [
+      "Sword Dancing"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_70_1065": {
+    "canonical": "Howling Sword",
+    "all_names": [
+      "Howling Sword"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_75_1065": {
+    "canonical": "Blooding",
+    "all_names": [
+      "Blooding"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_80_1065": {
+    "canonical": "Hell Blade",
+    "all_names": [
+      "Hell Blade"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_05_1056": {
+    "canonical": "Hinder",
+    "all_names": [
+      "Hinder"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_10_1056": {
+    "canonical": "Resist",
+    "all_names": [
+      "Resist"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_15_1056": {
+    "canonical": "Arrest",
+    "all_names": [
+      "Arrest"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_20_1056": {
+    "canonical": "Endure",
+    "all_names": [
+      "Endure"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_30_1056": {
+    "canonical": "Binding",
+    "all_names": [
+      "Binding"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_35_1056": {
+    "canonical": "Bulwark",
+    "all_names": [
+      "Bulwark"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_40_1056": {
+    "canonical": "Immunity",
+    "all_names": [
+      "Immunity"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_45_1056": {
+    "canonical": "Provoke",
+    "all_names": [
+      "Provoke"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_50_1056": {
+    "canonical": "Descent",
+    "all_names": [
+      "Descent"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_55_1056": {
+    "canonical": "Evading",
+    "all_names": [
+      "Evading"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_60_1056": {
+    "canonical": "Sacrifice",
+    "all_names": [
+      "Sacrifice"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_70_1066": {
+    "canonical": "Iron Skin",
+    "all_names": [
+      "Iron Skin"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_75_1066": {
+    "canonical": "Wall Of Iron",
+    "all_names": [
+      "Wall Of Iron"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_80_1066": {
+    "canonical": "Iron Body",
+    "all_names": [
+      "Iron Body"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_04_1040": {
+    "canonical": "Gain",
+    "all_names": [
+      "Gain",
+      "Strength"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_10_1057": {
+    "canonical": "Rise",
+    "all_names": [
+      "Rise"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_20_1057": {
+    "canonical": "Pain Killer",
+    "all_names": [
+      "Pain Killer"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_15_1055": {
+    "canonical": "Cutting",
+    "all_names": [
+      "Cutting"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_15_1057": {
+    "canonical": "Outrage",
+    "all_names": [
+      "Outrage"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_35_1057": {
+    "canonical": "Blade Of Hate",
+    "all_names": [
+      "Blade Of Hate"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_20_1076": {
+    "canonical": "Shock",
+    "all_names": [
+      "Shock"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_30_1057": {
+    "canonical": "Restoration",
+    "all_names": [
+      "Restoration"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_31_1057": {
+    "canonical": "Blaze Killer",
+    "all_names": [
+      "Blaze Killer"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_40_1057": {
+    "canonical": "Return To Life",
+    "all_names": [
+      "Return To Life"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_09_1095": {
+    "canonical": "Blaze",
+    "all_names": [
+      "Blaze"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_50_1057": {
+    "canonical": "Regeneration",
+    "all_names": [
+      "Regeneration"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_55_1057": {
+    "canonical": "Frenzy",
+    "all_names": [
+      "Frenzy"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_55_1055": {
+    "canonical": "Killer",
+    "all_names": [
+      "Killer"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_60_1057": {
+    "canonical": "Blade Of Hell",
+    "all_names": [
+      "Blade Of Hell"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_70_1067": {
+    "canonical": "Berserker",
+    "all_names": [
+      "Berserker"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_75_1067": {
+    "canonical": "Berserk Echo",
+    "all_names": [
+      "Berserk Echo"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_80_1067": {
+    "canonical": "Hp Booster",
+    "all_names": [
+      "Hp Booster"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_81_1067": {
+    "canonical": "Battle Cry",
+    "all_names": [
+      "Battle Cry"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_82_1067": {
+    "canonical": "Cry Echo",
+    "all_names": [
+      "Cry Echo"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_00_1068": {
+    "canonical": "Boldness",
+    "all_names": [
+      "Boldness"
+    ],
+    "subfolder": "warrior/Pasif"
+  },
+  "skillicon_02_1068": {
+    "canonical": "Scream",
+    "all_names": [
+      "Scream"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_05_1088": {
+    "canonical": "Absoluteness",
+    "all_names": [
+      "Absoluteness"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_10_1108": {
+    "canonical": "Matchless",
+    "all_names": [
+      "Matchless"
+    ],
+    "subfolder": "mage/General"
+  },
+  "skillicon_15_1068": {
+    "canonical": "Exceed Break",
+    "all_names": [
+      "Exceed Break"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_20_1068": {
+    "canonical": "Shock Stun",
+    "all_names": [
+      "Shock Stun"
+    ],
+    "subfolder": "warrior/Atk"
+  },
+  "skillicon_21_1068": {
+    "canonical": "Inevitable Muderus",
+    "all_names": [
+      "Inevitable Muderus"
+    ],
+    "subfolder": "warrior/Buff"
+  },
+  "skillicon_03_1020": {
+    "canonical": "Archery",
+    "all_names": [
+      "Archery"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_05_1020": {
+    "canonical": "Stab",
+    "all_names": [
+      "Stab"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_07_1020": {
+    "canonical": "Stab2",
+    "all_names": [
+      "Stab2"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_04_1020": {
+    "canonical": "Archery2",
+    "all_names": [
+      "Archery2"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_10_1070": {
+    "canonical": "Swift",
+    "all_names": [
+      "Swift"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_30_1070": {
+    "canonical": "Strength Of Wolf",
+    "all_names": [
+      "Strength Of Wolf"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_00_1075": {
+    "canonical": "Through Shot",
+    "all_names": [
+      "Through Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_05_1075": {
+    "canonical": "Fire Arrow",
+    "all_names": [
+      "Fire Arrow"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_10_1075": {
+    "canonical": "Poison Arrow",
+    "all_names": [
+      "Poison Arrow"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_15_1075": {
+    "canonical": "Multiple Shot",
+    "all_names": [
+      "Multiple Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_20_1075": {
+    "canonical": "Guided Arrow",
+    "all_names": [
+      "Guided Arrow"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_25_1075": {
+    "canonical": "Perfect Shot",
+    "all_names": [
+      "Perfect Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_30_1075": {
+    "canonical": "Fire Shot",
+    "all_names": [
+      "Fire Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_35_1075": {
+    "canonical": "Poison Shot",
+    "all_names": [
+      "Poison Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_40_1075": {
+    "canonical": "Arc Shot",
+    "all_names": [
+      "Arc Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_45_1075": {
+    "canonical": "Explosive Shot",
+    "all_names": [
+      "Explosive Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_50_1075": {
+    "canonical": "Viper",
+    "all_names": [
+      "Viper"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_52_1075": {
+    "canonical": "Counter Strike",
+    "all_names": [
+      "Counter Strike"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_55_1075": {
+    "canonical": "Arrow Shower",
+    "all_names": [
+      "Arrow Shower"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_57_1075": {
+    "canonical": "Shadow Shot",
+    "all_names": [
+      "Shadow Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_60_1075": {
+    "canonical": "Shadow Hunter",
+    "all_names": [
+      "Shadow Hunter"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_62_1085": {
+    "canonical": "Ice Shot",
+    "all_names": [
+      "Ice Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_66_1085": {
+    "canonical": "Lighting Shot",
+    "all_names": [
+      "Lighting Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_70_1085": {
+    "canonical": "Dark Pursuer",
+    "all_names": [
+      "Dark Pursuer"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_75_1085": {
+    "canonical": "Blow Arrow",
+    "all_names": [
+      "Blow Arrow"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_80_1085": {
+    "canonical": "Blinding Strafe",
+    "all_names": [
+      "Blinding Strafe"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_85_1085": {
+    "canonical": "Power Shot",
+    "all_names": [
+      "Power Shot"
+    ],
+    "subfolder": "rogue/Archer"
+  },
+  "skillicon_00_1076": {
+    "canonical": "Jab",
+    "all_names": [
+      "Jab"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_10_1076": {
+    "canonical": "Blood Drain",
+    "all_names": [
+      "Blood Drain"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_30_1076": {
+    "canonical": "Illusion",
+    "all_names": [
+      "Illusion"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_45_1076": {
+    "canonical": "Stealth",
+    "all_names": [
+      "Stealth"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_50_1076": {
+    "canonical": "Vampiric Touch",
+    "all_names": [
+      "Vampiric Touch"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_55_1076": {
+    "canonical": "Spike",
+    "all_names": [
+      "Spike"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_56_1076": {
+    "canonical": "Throwing Knife",
+    "all_names": [
+      "Throwing Knife"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_70_1086": {
+    "canonical": "Bloody Beast",
+    "all_names": [
+      "Bloody Beast"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_75_1086": {
+    "canonical": "Blinding",
+    "all_names": [
+      "Blinding"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_80_1086": {
+    "canonical": "Beast Hiding",
+    "all_names": [
+      "Beast Hiding"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_85_1086": {
+    "canonical": "Critical Point",
+    "all_names": [
+      "Critical Point"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_00_1077": {
+    "canonical": "Hide",
+    "all_names": [
+      "Hide"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_05_1077": {
+    "canonical": "Minor Healing",
+    "all_names": [
+      "Minor Healing"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_10_1077": {
+    "canonical": "Evade",
+    "all_names": [
+      "Evade"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_25_1077": {
+    "canonical": "Light Feet",
+    "all_names": [
+      "Light Feet"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_30_1077": {
+    "canonical": "Safety",
+    "all_names": [
+      "Safety"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_35_1077": {
+    "canonical": "Lupine Eyes",
+    "all_names": [
+      "Lupine Eyes"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_25_1115": {
+    "canonical": "Cure Curse",
+    "all_names": [
+      "Cure Curse"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_35_1115": {
+    "canonical": "Cure Disease",
+    "all_names": [
+      "Cure Disease"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_60_1077": {
+    "canonical": "Scaled Skin",
+    "all_names": [
+      "Scaled Skin"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_70_1087": {
+    "canonical": "Wild Advent",
+    "all_names": [
+      "Wild Advent"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_75_1087": {
+    "canonical": "Concentration",
+    "all_names": [
+      "Concentration"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_80_1087": {
+    "canonical": "Smoke Screen",
+    "all_names": [
+      "Smoke Screen"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_00_1088": {
+    "canonical": "Valor",
+    "all_names": [
+      "Valor"
+    ],
+    "subfolder": "rogue/Pasif"
+  },
+  "skillicon_02_1088": {
+    "canonical": "Magic Shield",
+    "all_names": [
+      "Magic Shield"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_15_1088": {
+    "canonical": "Source Marking",
+    "all_names": [
+      "Source Marking"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_20_1088": {
+    "canonical": "Weapon Cancelation",
+    "all_names": [
+      "Weapon Cancelation"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_21_1088": {
+    "canonical": "Eskrima",
+    "all_names": [
+      "Eskrima"
+    ],
+    "subfolder": "rogue/Asas"
+  },
+  "skillicon_01_1030": {
+    "canonical": "Flash",
+    "all_names": [
+      "Flash"
+    ],
+    "subfolder": "mage/Atk"
+  },
+  "skillicon_03_1030": {
+    "canonical": "Shiver",
+    "all_names": [
+      "Shiver"
+    ],
+    "subfolder": "mage/Atk"
+  },
+  "skillicon_04_1090": {
+    "canonical": "Summon Friend",
+    "all_names": [
+      "Summon Friend"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_05_1030": {
+    "canonical": "Flame",
+    "all_names": [
+      "Flame"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_07_1030": {
+    "canonical": "Cold Wave",
+    "all_names": [
+      "Cold Wave"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_09_1030": {
+    "canonical": "Spark",
+    "all_names": [
+      "Spark"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_11_1030": {
+    "canonical": "Magic Blade",
+    "all_names": [
+      "Magic Blade"
+    ],
+    "subfolder": "mage/Atk"
+  },
+  "skillicon_00_1117": {
+    "canonical": "Gate",
+    "all_names": [
+      "Gate"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_35_1090": {
+    "canonical": "Escape",
+    "all_names": [
+      "Escape"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_03_1095": {
+    "canonical": "Burn",
+    "all_names": [
+      "Burn"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_06_1095": {
+    "canonical": "Resist Fire",
+    "all_names": [
+      "Resist Fire"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_15_1095": {
+    "canonical": "Fire Ball",
+    "all_names": [
+      "Fire Ball"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_18_1095": {
+    "canonical": "Ignition",
+    "all_names": [
+      "Ignition"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_24_1095": {
+    "canonical": "Endure Fire",
+    "all_names": [
+      "Endure Fire"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_27_1095": {
+    "canonical": "Fire Spear",
+    "all_names": [
+      "Fire Spear"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_33_1095": {
+    "canonical": "Fire Burst",
+    "all_names": [
+      "Fire Burst"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_35_1095": {
+    "canonical": "Fire Blast",
+    "all_names": [
+      "Fire Blast"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_39_1095": {
+    "canonical": "Hell Fire",
+    "all_names": [
+      "Hell Fire"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_42_1095": {
+    "canonical": "Fire Blade",
+    "all_names": [
+      "Fire Blade"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_43_1095": {
+    "canonical": "Specter Of Fire",
+    "all_names": [
+      "Specter Of Fire"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_45_1095": {
+    "canonical": "Inferno",
+    "all_names": [
+      "Inferno"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_48_1095": {
+    "canonical": "Immunity Fire",
+    "all_names": [
+      "Immunity Fire"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_51_1095": {
+    "canonical": "Pillar Of Fire",
+    "all_names": [
+      "Pillar Of Fire"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_54_1095": {
+    "canonical": "Fire Thorn",
+    "all_names": [
+      "Fire Thorn"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_56_1095": {
+    "canonical": "Manes Of Fire",
+    "all_names": [
+      "Manes Of Fire"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_57_1095": {
+    "canonical": "Fire Impact",
+    "all_names": [
+      "Fire Impact"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_60_1095": {
+    "canonical": "Supernova",
+    "all_names": [
+      "Supernova"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_70_1105": {
+    "canonical": "Incineration",
+    "all_names": [
+      "Incineration"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_71_1105": {
+    "canonical": "Meteor Fall",
+    "all_names": [
+      "Meteor Fall"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_72_1105": {
+    "canonical": "Fire Staff",
+    "all_names": [
+      "Fire Staff"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_73_1105": {
+    "canonical": "Fire Armor",
+    "all_names": [
+      "Fire Armor"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_74_1105": {
+    "canonical": "Vampiric Fire",
+    "all_names": [
+      "Vampiric Fire"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_75_1105": {
+    "canonical": "Igzination",
+    "all_names": [
+      "Igzination"
+    ],
+    "subfolder": "mage/Fire"
+  },
+  "skillicon_03_1096": {
+    "canonical": "Freeze",
+    "all_names": [
+      "Freeze"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_06_1096": {
+    "canonical": "Resist Cold",
+    "all_names": [
+      "Resist Cold"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_09_1096": {
+    "canonical": "Chill",
+    "all_names": [
+      "Chill"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_12_1096": {
+    "canonical": "Frozen Armor",
+    "all_names": [
+      "Frozen Armor"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_15_1096": {
+    "canonical": "Ice Arrow",
+    "all_names": [
+      "Ice Arrow"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_18_1096": {
+    "canonical": "Solid",
+    "all_names": [
+      "Solid"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_24_1096": {
+    "canonical": "Endure Cold",
+    "all_names": [
+      "Endure Cold"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_27_1096": {
+    "canonical": "Ice Orb",
+    "all_names": [
+      "Ice Orb"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_30_1096": {
+    "canonical": "Frozen Shell",
+    "all_names": [
+      "Frozen Shell"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_33_1096": {
+    "canonical": "Ice Burst",
+    "all_names": [
+      "Ice Burst"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_35_1096": {
+    "canonical": "Ice Blast",
+    "all_names": [
+      "Ice Blast"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_39_1096": {
+    "canonical": "Frostbite",
+    "all_names": [
+      "Frostbite"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_42_1096": {
+    "canonical": "Frozen Blade",
+    "all_names": [
+      "Frozen Blade"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_43_1096": {
+    "canonical": "Specter Of Ice",
+    "all_names": [
+      "Specter Of Ice"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_45_1096": {
+    "canonical": "Blizzard",
+    "all_names": [
+      "Blizzard"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_48_1096": {
+    "canonical": "Immunity Cold",
+    "all_names": [
+      "Immunity Cold"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_51_1096": {
+    "canonical": "Ice Comet",
+    "all_names": [
+      "Ice Comet"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_54_1096": {
+    "canonical": "Ice Barrier",
+    "all_names": [
+      "Ice Barrier"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_56_1096": {
+    "canonical": "Manes Of Ice",
+    "all_names": [
+      "Manes Of Ice"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_57_1096": {
+    "canonical": "Ice Impact",
+    "all_names": [
+      "Ice Impact"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_60_1096": {
+    "canonical": "Frost Nova",
+    "all_names": [
+      "Frost Nova"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_70_1106": {
+    "canonical": "Prismatic",
+    "all_names": [
+      "Prismatic"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_71_1106": {
+    "canonical": "Ice Storm",
+    "all_names": [
+      "Ice Storm"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_72_1106": {
+    "canonical": "Ice Staff",
+    "all_names": [
+      "Ice Staff"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_73_1106": {
+    "canonical": "Ice Armor",
+    "all_names": [
+      "Ice Armor"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_74_1106": {
+    "canonical": "Freezing Distance",
+    "all_names": [
+      "Freezing Distance"
+    ],
+    "subfolder": "mage/Ice"
+  },
+  "skillicon_03_1097": {
+    "canonical": "Charge",
+    "all_names": [
+      "Charge"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_06_1097": {
+    "canonical": "Resist Lightning",
+    "all_names": [
+      "Resist Lightning"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_09_1097": {
+    "canonical": "Counter Spell",
+    "all_names": [
+      "Counter Spell"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_15_1097": {
+    "canonical": "Lightning",
+    "all_names": [
+      "Lightning"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_18_1097": {
+    "canonical": "Static Hemisphere",
+    "all_names": [
+      "Static Hemisphere"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_24_1097": {
+    "canonical": "Endure Lightning",
+    "all_names": [
+      "Endure Lightning"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_27_1097": {
+    "canonical": "Thunder",
+    "all_names": [
+      "Thunder"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_33_1097": {
+    "canonical": "Thunder Burst",
+    "all_names": [
+      "Thunder Burst"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_35_1097": {
+    "canonical": "Thunder Blast",
+    "all_names": [
+      "Thunder Blast"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_39_1097": {
+    "canonical": "Discharge",
+    "all_names": [
+      "Discharge"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_42_1097": {
+    "canonical": "Charged Blade",
+    "all_names": [
+      "Charged Blade"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_43_1097": {
+    "canonical": "Specter Of Thunder",
+    "all_names": [
+      "Specter Of Thunder"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_45_1097": {
+    "canonical": "Thundercloud",
+    "all_names": [
+      "Thundercloud"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_48_1097": {
+    "canonical": "Immunity Lightning",
+    "all_names": [
+      "Immunity Lightning"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_51_1097": {
+    "canonical": "Static Orb",
+    "all_names": [
+      "Static Orb"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_54_1097": {
+    "canonical": "Static Thorn",
+    "all_names": [
+      "Static Thorn"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_56_1097": {
+    "canonical": "Manes Of Thunder",
+    "all_names": [
+      "Manes Of Thunder"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_57_1097": {
+    "canonical": "Thunder Impact",
+    "all_names": [
+      "Thunder Impact"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_60_1097": {
+    "canonical": "Static Nova",
+    "all_names": [
+      "Static Nova"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_62_1107": {
+    "canonical": "Light Shock",
+    "all_names": [
+      "Light Shock"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_70_1107": {
+    "canonical": "Stun Cloud",
+    "all_names": [
+      "Stun Cloud"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_71_1107": {
+    "canonical": "Chain Lightning",
+    "all_names": [
+      "Chain Lightning"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_72_1107": {
+    "canonical": "Light Staff",
+    "all_names": [
+      "Light Staff"
+    ],
+    "subfolder": "mage/Lightning"
+  },
+  "skillicon_73_1107": {
+    "canonical": "Lightning Armor",
+    "all_names": [
+      "Lightning Armor"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_74_1107": {
+    "canonical": "Blink",
+    "all_names": [
+      "Blink"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_00_1108": {
+    "canonical": "Bright Dew",
+    "all_names": [
+      "Bright Dew"
+    ],
+    "subfolder": "mage/Pasif"
+  },
+  "skillicon_02_1108": {
+    "canonical": "Absolute Power",
+    "all_names": [
+      "Absolute Power"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_15_1108": {
+    "canonical": "Mana Shield",
+    "all_names": [
+      "Mana Shield"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_20_1108": {
+    "canonical": "Instantly Magic",
+    "all_names": [
+      "Instantly Magic"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_25_1108": {
+    "canonical": "Minor Resist",
+    "all_names": [
+      "Minor Resist"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_26_1108": {
+    "canonical": "Guard Summon",
+    "all_names": [
+      "Guard Summon"
+    ],
+    "subfolder": "mage/Buff"
+  },
+  "skillicon_01_1040": {
+    "canonical": "Tiny Healing",
+    "all_names": [
+      "Tiny Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_02_1040": {
+    "canonical": "Light Strike",
+    "all_names": [
+      "Light Strike"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_13_1040": {
+    "canonical": "Holy Attack",
+    "all_names": [
+      "Holy Attack"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_05_1040": {
+    "canonical": "Light Healing",
+    "all_names": [
+      "Light Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_06_1040": {
+    "canonical": "Resist Poison",
+    "all_names": [
+      "Resist Poison"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_07_1040": {
+    "canonical": "Brightness",
+    "all_names": [
+      "Brightness"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_08_1040": {
+    "canonical": "Tiny Restore",
+    "all_names": [
+      "Tiny Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_12_1040": {
+    "canonical": "Prayer Of Cronos",
+    "all_names": [
+      "Prayer Of Cronos"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_10_1040": {
+    "canonical": "Light Magic Attack",
+    "all_names": [
+      "Light Magic Attack"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_11_1040": {
+    "canonical": "Light Counter",
+    "all_names": [
+      "Light Counter"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_33_1040": {
+    "canonical": "Critical Light",
+    "all_names": [
+      "Critical Light"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_09_1115": {
+    "canonical": "Healing",
+    "all_names": [
+      "Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_11_1115": {
+    "canonical": "Collision",
+    "all_names": [
+      "Collision"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_12_1115": {
+    "canonical": "Restore",
+    "all_names": [
+      "Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_18_1115": {
+    "canonical": "Major Healing",
+    "all_names": [
+      "Major Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_21_1115": {
+    "canonical": "Major Restore",
+    "all_names": [
+      "Major Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_20_1115": {
+    "canonical": "Shuddering",
+    "all_names": [
+      "Shuddering"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_27_1115": {
+    "canonical": "Great Healing",
+    "all_names": [
+      "Great Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_29_1115": {
+    "canonical": "Blasting",
+    "all_names": [
+      "Blasting"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_30_1115": {
+    "canonical": "Great Restore",
+    "all_names": [
+      "Great Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_36_1115": {
+    "canonical": "Massive Healing",
+    "all_names": [
+      "Massive Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_39_1115": {
+    "canonical": "Massive Restore",
+    "all_names": [
+      "Massive Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_42_1115": {
+    "canonical": "Ruin",
+    "all_names": [
+      "Ruin"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_45_1115": {
+    "canonical": "Superior Healing",
+    "all_names": [
+      "Superior Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_48_1115": {
+    "canonical": "Superior Restore",
+    "all_names": [
+      "Superior Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_51_1115": {
+    "canonical": "Hellish",
+    "all_names": [
+      "Hellish"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_54_1115": {
+    "canonical": "Complete Healing",
+    "all_names": [
+      "Complete Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_57_1115": {
+    "canonical": "Group Massive Healing",
+    "all_names": [
+      "Group Massive Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_60_1115": {
+    "canonical": "Group Complete Healing",
+    "all_names": [
+      "Group Complete Healing"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_70_1125": {
+    "canonical": "Critical Restore",
+    "all_names": [
+      "Critical Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_75_1125": {
+    "canonical": "Past Recovery",
+    "all_names": [
+      "Past Recovery"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_80_1125": {
+    "canonical": "Past Restore",
+    "all_names": [
+      "Past Restore"
+    ],
+    "subfolder": "priest/Heal"
+  },
+  "skillicon_03_1116": {
+    "canonical": "Insensibility Skin",
+    "all_names": [
+      "Insensibility Skin"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_06_1116": {
+    "canonical": "Grace",
+    "all_names": [
+      "Grace"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_09_1116": {
+    "canonical": "Resist All",
+    "all_names": [
+      "Resist All"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_12_1116": {
+    "canonical": "Insensibility Shell",
+    "all_names": [
+      "Insensibility Shell"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_11_1116": {
+    "canonical": "Wrath",
+    "all_names": [
+      "Wrath"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_15_1116": {
+    "canonical": "Brave",
+    "all_names": [
+      "Brave"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_21_1116": {
+    "canonical": "Insensibility Armor",
+    "all_names": [
+      "Insensibility Armor"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_20_1116": {
+    "canonical": "Wield",
+    "all_names": [
+      "Wield"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_24_1116": {
+    "canonical": "Strong",
+    "all_names": [
+      "Strong"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_27_1116": {
+    "canonical": "Bright Mind",
+    "all_names": [
+      "Bright Mind"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_30_1116": {
+    "canonical": "Insensibility Shield",
+    "all_names": [
+      "Insensibility Shield"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_29_1116": {
+    "canonical": "Wildness",
+    "all_names": [
+      "Wildness"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_33_1116": {
+    "canonical": "Hardness",
+    "all_names": [
+      "Hardness"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_36_1116": {
+    "canonical": "Calm Mind",
+    "all_names": [
+      "Calm Mind"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_39_1116": {
+    "canonical": "Insensibility Barrier",
+    "all_names": [
+      "Insensibility Barrier"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_41_1116": {
+    "canonical": "Harsh",
+    "all_names": [
+      "Harsh"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_42_1116": {
+    "canonical": "Mightness",
+    "all_names": [
+      "Mightness"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_45_1116": {
+    "canonical": "Fresh Mind",
+    "all_names": [
+      "Fresh Mind"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_50_1116": {
+    "canonical": "Collapse",
+    "all_names": [
+      "Collapse"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_51_1116": {
+    "canonical": "Insensibility Protector",
+    "all_names": [
+      "Insensibility Protector"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_55_1116": {
+    "canonical": "Heapness",
+    "all_names": [
+      "Heapness"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_54_1116": {
+    "canonical": "Undying",
+    "all_names": [
+      "Undying"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_56_1116": {
+    "canonical": "Greatness",
+    "all_names": [
+      "Greatness"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_57_1116": {
+    "canonical": "Massiveness",
+    "all_names": [
+      "Massiveness"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_60_1116": {
+    "canonical": "Insensibility Peel",
+    "all_names": [
+      "Insensibility Peel"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_71_1126": {
+    "canonical": "Bless Of God",
+    "all_names": [
+      "Bless Of God"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_70_1126": {
+    "canonical": "Imposingness",
+    "all_names": [
+      "Imposingness"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_72_1126": {
+    "canonical": "Massive Binder",
+    "all_names": [
+      "Massive Binder"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_73_1126": {
+    "canonical": "Round Insensibility",
+    "all_names": [
+      "Round Insensibility"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_74_1126": {
+    "canonical": "Insensibility Guard",
+    "all_names": [
+      "Insensibility Guard"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_75_1126": {
+    "canonical": "Superioris",
+    "all_names": [
+      "Superioris"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_76_1126": {
+    "canonical": "Counter Curse",
+    "all_names": [
+      "Counter Curse"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_03_1117": {
+    "canonical": "Malice",
+    "all_names": [
+      "Malice"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_09_1117": {
+    "canonical": "Clear Mana",
+    "all_names": [
+      "Clear Mana"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_12_1117": {
+    "canonical": "Tilt",
+    "all_names": [
+      "Tilt"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_15_1117": {
+    "canonical": "Confusion",
+    "all_names": [
+      "Confusion"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_21_1117": {
+    "canonical": "Bloody",
+    "all_names": [
+      "Bloody"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_24_1117": {
+    "canonical": "Slow",
+    "all_names": [
+      "Slow"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_27_1117": {
+    "canonical": "Reverse Life",
+    "all_names": [
+      "Reverse Life"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_29_1117": {
+    "canonical": "Eruption",
+    "all_names": [
+      "Eruption"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_30_1117": {
+    "canonical": "Sleep Wing",
+    "all_names": [
+      "Sleep Wing"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_33_1117": {
+    "canonical": "Resurrection Of Love",
+    "all_names": [
+      "Resurrection Of Love"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_36_1117": {
+    "canonical": "Sweep Mana",
+    "all_names": [
+      "Sweep Mana"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_39_1117": {
+    "canonical": "Raving Edge",
+    "all_names": [
+      "Raving Edge"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_42_1117": {
+    "canonical": "Resurrection Of Grace",
+    "all_names": [
+      "Resurrection Of Grace"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_45_1117": {
+    "canonical": "Parasite",
+    "all_names": [
+      "Parasite"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_50_1117": {
+    "canonical": "Hades",
+    "all_names": [
+      "Hades"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_51_1117": {
+    "canonical": "Sleep Carpet",
+    "all_names": [
+      "Sleep Carpet"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_54_1117": {
+    "canonical": "Resurrection Of Favors",
+    "all_names": [
+      "Resurrection Of Favors"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_57_1117": {
+    "canonical": "Torment",
+    "all_names": [
+      "Torment"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_60_1117": {
+    "canonical": "Massive",
+    "all_names": [
+      "Massive"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_70_1127": {
+    "canonical": "Subside",
+    "all_names": [
+      "Subside"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_71_1127": {
+    "canonical": "Superior Parasite",
+    "all_names": [
+      "Superior Parasite"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_72_1127": {
+    "canonical": "Discountis",
+    "all_names": [
+      "Discountis"
+    ],
+    "subfolder": "priest/Diger"
+  },
+  "skillicon_00_1128": {
+    "canonical": "Daring",
+    "all_names": [
+      "Daring"
+    ],
+    "subfolder": "priest/Pasif"
+  },
+  "skillicon_02_1128": {
+    "canonical": "Judgment",
+    "all_names": [
+      "Judgment"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_15_1128": {
+    "canonical": "Helis",
+    "all_names": [
+      "Helis"
+    ],
+    "subfolder": "priest/Atk"
+  },
+  "skillicon_20_1128": {
+    "canonical": "Curse Refraction",
+    "all_names": [
+      "Curse Refraction"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_25_1128": {
+    "canonical": "Elysian Web",
+    "all_names": [
+      "Elysian Web"
+    ],
+    "subfolder": "priest/Buff"
+  },
+  "skillicon_15_1077": {
+    "canonical": "Cat's Eyes",
+    "all_names": [
+      "Cat's Eyes"
+    ],
+    "subfolder": "rogue/Buff"
+  },
+  "skillicon_40_1076": {
+    "canonical": "Cut",
+    "all_names": [
+      "Cut"
+    ],
+    "subfolder": "rogue/Asas"
+  }
+}

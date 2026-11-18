@@ -80,8 +80,15 @@ OTP_BOX = (185, 63)
 
 # Sunucu / kanal seçimi ve captcha (şablon orijinal ölçeğinde, piksel)
 # Konumlar şablonun SOL ÜST köşesine göredir; ölçek Match.point ile uygulanır.
+# Sekmede seçilebilen sunucular. Tıklama, sunucunun OYUNDAKİ listedeki sırasına
+# göre yapılır (SERVER_ROWS, 1 = en üst satır).
 SERVER_NAMES = ["OREADS", "MINARK", "DESTAN", "DRYADS", "PANDORA", "FELIS",
-                "AGARTHA", "ZERO"]
+                "AGARTHA", "ZERO", "ATLAS", "LUNA", "ORACLE", "CARNAC"]
+SERVER_ROWS = {
+    "OREADS": 1, "MINARK": 2, "DESTAN": 3, "DRYADS": 4,
+    "PANDORA": 5, "FELIS": 6, "AGARTHA": 7, "ZERO": 8,
+    "ATLAS": 9, "LUNA": 10, "ORACLE": 11, "CARNAC": 12,
+}
 SERVER_ROW0 = (75, 75)        # server_header → 1. sunucu satırının (adının) ortası
 SERVER_ROW_STEP = 28.7        # sunucu satırları arası
 CHANNEL_DX = 321              # server_header sol üstünden kanal kutusu ortasına (x)
@@ -89,6 +96,8 @@ CHANNEL_STEP = 30.0           # kanal kutuları arası; 1. kanal seçili sunucu 
 CAPTCHA_IMAGE = (20, 63, 341, 144)   # captcha_text → captcha resmi (x1, y1, x2, y2)
 CAPTCHA_INPUT = (130, 181)           # captcha_text → yazı kutusu ortası
 CAPTCHA_CONFIRM = (318, 181)         # captcha_text → Confirm ortası (bulunamazsa)
+AUTO_REFRESH_MAX = 3                 # güven düşükse en fazla bu kadar yenile (3. denemede Telegram)
+CAPTCHA_REFRESH_WAIT_S = 10.0       # yenile öncesi bekleme (saniye)
 # "Entered characters does not match" uyarısı → altındaki Confirm'ün ortası
 MISMATCH_CONFIRM = (183, 217)
 SC_BACKSPACE, VK_BACK = 0x0E, 0x08
@@ -106,12 +115,51 @@ CAPTCHA_WAIT_S = 180.0        # kullanıcıdan captcha yanıtı (her istekte yen
 CAPTCHA_MAX_TRIES = 5
 CAPTCHA_RESULT_S = 8.0
 
+# Aşama sürücüsü: ekrana bakıp hangi aşamada olunduğunu anlar, o aşamanın işini
+# yapar, tekrar bakar. Sıra sabit değildir; hangi ekran gelirse onun işi yapılır.
+STAGES = [
+    ("closed",     "Launcher / oyunu aç"),
+    ("login",      "Giriş (ID / şifre)"),
+    ("otp_queue",  "OTP giriş kuyruğu"),
+    ("otp",        "OTP"),
+    ("notice",     "Duyuru (Notice)"),
+    ("server",     "Sunucu / kanal"),
+    ("captcha",    "Captcha"),
+    ("charselect", "Karakter seçimi"),
+    ("ingame",     "Oyunda"),
+]
+STAGE_OF = {"otp_error": "otp", "captcha_error": "captcha", "dc": "closed", "dead": "ingame",
+            "queue": "server", "otp_queue": "otp_queue"}
+# Bir aşama bu kadar kez işlenip hâlâ geçilemiyorsa takılmış sayılır
+STAGE_LIMITS = {"closed": 2, "dc": 3, "login": 3, "otp_queue": 2, "otp": 2, "otp_error": 3,
+                "notice": 5, "server": 4, "captcha": 2, "captcha_error": 4, "charselect": 2}
+DRIVE_TIMEOUT_S = 15 * 60     # tüm giriş için üst sınır (OTP/captcha bekleme dahil)
+UNKNOWN_WAIT_S = 40.0         # tanınmayan ekran (yükleme) bu kadar sürerse dur
+# Sunucu dolu → sıra penceresi ("Your place in the queue", Cancel). Kanala çift
+# tıklandıktan sonra Cancel görünürse sıradayız: Cancel KAYBOLANA kadar beklenir
+# (yeniden tıklanmaz), sonra sıradaki aşamaya geçilir. Sıra süresi genel giriş
+# süresine (DRIVE_TIMEOUT_S) sayılmaz.
+QUEUE_WAIT_S = 60 * 60        # sırada en çok bu kadar beklenir
+QUEUE_POLL_S = 2.0
+QUEUE_GONE_S = 4.0            # Cancel bu kadar süre görünmezse sıra bitti sayılır
+
 # OTP iste modülü
 OTP_WAIT_S = 180.0           # kullanıcıdan yanıt bekleme (her istekte yeniden başlar)
 OTP_MAX_TRIES = 5            # hatalı OTP'de yeniden isteme üst sınırı
 OTP_RESULT_S = 10.0          # ENTER'dan sonra sonucun belli olması için süre
 OTP_STABLE_S = 2.0           # OTP ekranı bu kadar süre görünmezse "kabul" sayılır
 OTP_BEEP = [(1200, 160, 0.12), (1200, 160, 0.0)]
+# Oyuna giriş tamamlandı: yükselen üç ton
+LOGIN_BEEP = [(900, 140, 0.08), (1200, 140, 0.08), (1500, 220, 0.0)]
+# Giriş sonrası ne yapılsın (Hızlı Giriş → "Giriş sonrası")
+AFTER_NOTHING = "none"
+AFTER_NOTIFY = "notify"      # bip + Telegram mesajı
+AFTER_FISH = "fish"          # oyunu öne al + 1 kez BOŞLUK (balık tutmayı başlatır)
+AFTER_LOGIN_ACTIONS = [
+    (AFTER_NOTHING, "Hiçbir şey yapma"),
+    (AFTER_NOTIFY, "Bip çal + Telegram mesajı"),
+    (AFTER_FISH, "Balık tut"),
+]
 
 # Durum izleme: bir durum bu kadar süre KESİNTİSİZ görülürse "değişti" sayılır
 # (tek karelik okuma hataları bildirim üretmesin).
@@ -119,23 +167,26 @@ STATE_HOLD_S = {"dead": 5.0, "closed": 3.0}
 STATE_HOLD_DEFAULT_S = 2.0
 
 STATE_LABELS = {
-    "closed": "Oyun kapalı",
-    "dc": "DC — sunucu bağlantısı koptu (Disconnected)",
-    "login": "Giriş ekranında (ID / şifre)",
-    "otp": "OTP ekranında — OTP bekleniyor",
-    "otp_error": "OTP hata çerçevesi açık",
-    "ingame": "Oyunda, karakter yaşıyor",
-    "dead": "Oyunda, karakter ÖLÜ (HP %0)",
-    "open": "Oyun açık (oyun içi / menü — HP okunamıyor)",
-    "notice": "Duyuru (Notice) penceresi açık",
-    "server": "Sunucu / kanal seçim ekranında",
-    "captcha": "Captcha ekranında — captcha bekleniyor",
+    "closed":      "Oyun kapalı",
+    "dc":          "DC — sunucu bağlantısı koptu (Disconnected)",
+    "login":       "Giriş ekranında (ID / şifre)",
+    "otp_queue":   "OTP giriş kuyruğunda — sıra bekleniyor",
+    "otp":         "OTP ekranında — OTP bekleniyor",
+    "otp_error":   "OTP hata çerçevesi açık",
+    "ingame":      "Oyunda, karakter yaşıyor",
+    "dead":        "Oyunda, karakter ÖLÜ (HP %0)",
+    "open":        "Oyun açık (oyun içi / menü — HP okunamıyor)",
+    "notice":      "Duyuru (Notice) penceresi açık",
+    "server":      "Sunucu / kanal seçim ekranında",
+    "queue":       "Sunucu dolu — sırada bekleniyor",
+    "captcha":     "Captcha ekranında — captcha bekleniyor",
     "captcha_error": "Captcha hatalı uyarısı açık (Entered characters does not match)",
-    "charselect": "Karakter seçim ekranında",
+    "charselect":  "Karakter seçim ekranında",
 }
 
 
 SC_SPACE, VK_SPACE = 0x39, 0x20
+SC_LEFT,  VK_LEFT  = 0x4B, 0x25   # extended=True ile Sol ok tuşu
 
 
 def is_intro_screen(frame):
@@ -196,6 +247,7 @@ class DcGuard(QObject):
         self.server_index = 0            # 0 = sunucu seçme (OTP sonrası dur), 1..N
         self.channel_index = 1
         self.character_name = ""         # boş = karakter seçim ekranında dur
+        self.after_login = AFTER_NOTHING  # giriş tamamlanınca yapılacak iş
         self._prompt_kind = "otp"        # Telegram'dan beklenen yanıt: otp | captcha
         self._telegram_initiated = False  # zincir Telegram komutuyla mı başladı
         self.otp_channel_ready = lambda: False   # ana pencere: Telegram eşleşmiş mi
@@ -215,6 +267,8 @@ class DcGuard(QObject):
         self._otp_waiting = False
         self._otp_value = None
         self._otp_event = threading.Event()
+
+        self.soft_notify = False       # yalnız 4 kritik olay Telegram'a gitsin
 
         self._stop = threading.Event()
         self._cancel = threading.Event()
@@ -337,7 +391,16 @@ class DcGuard(QObject):
             return "dc"
         if self.finder.find(frame, "otp_error_text", TH_OTP_ERROR) is not None:
             return "otp_error"
-        if self.finder.find(frame, "otp_text", TH_OTP) is not None:
+        # OTP ekranı mı, yoksa OTP giriş kuyruğu mu?
+        # Cancel butonu hem OTP kuyruğunda hem sunucu sırasında aynı görsel.
+        # OTP başlığı (otp_text) + Cancel → OTP giriş kuyruğu.
+        # OTP başlığı tek başına → asıl OTP giriş ekranı.
+        # Cancel tek başına → sunucu sırası.
+        _otp_hdr = self.finder.find(frame, "otp_text", TH_OTP) is not None
+        _cancel   = self.finder.find(frame, "queue_cancel", TH_SCREEN) is not None
+        if _otp_hdr and _cancel:
+            return "otp_queue"
+        if _otp_hdr:
             return "otp"
         if self.finder.find(frame, "login_id", TH_LOGIN) is not None:
             return "login"
@@ -349,6 +412,8 @@ class DcGuard(QObject):
             return "notice"
         if self.finder.find(frame, "charselect_start", TH_SCREEN) is not None:
             return "charselect"
+        if _cancel:
+            return "queue"
         if self.finder.find(frame, "server_header", TH_SCREEN) is not None:
             return "server"
         live = self._live()
@@ -481,38 +546,14 @@ class DcGuard(QObject):
             if data:
                 self.photo.emit(data, text)
             return
-        self.message.emit("▶️ Oyuna giriş başlıyor (durum: {}).".format(
+        self._msg("▶️ Oyuna giriş başlıyor (şu an: {}).".format(
             STATE_LABELS.get(state, state)))
-        if state == "closed":
-            self._relogin()
-        elif state == "dc":
-            grabber = window_capture.WindowGrabber(self._game_hwnd)
-            try:
-                self._press_confirm(grabber)
-            finally:
-                grabber.close()
-            self._relogin()
-        elif state == "login":
-            hwnd = self._game_hwnd()
-            frame, _origin = self._grab_window(hwnd)
-            match = self.finder.find(frame, "login_id", TH_LOGIN)
-            if match is None:
-                raise LoginAborted("Giriş ekranı okunamadı.")
-            self._require_account()
-            self._login_on_screen(hwnd, match)
-        elif state == "otp":
-            self._otp_flow(force=True)
-        elif state == "otp_error":
-            self._press_otp_error_confirm()
-            self._otp_flow(force=True)
-        elif state in ("notice", "server", "captcha", "captcha_error"):
-            self._after_otp(force=True)
-        elif state == "charselect":
-            self._select_character()
+        self._drive()
 
     def _run_chain(self, name, func):
         """Zincir çalıştırıcı: hata yakalama + bildirim tek yerde."""
         self._cancel.clear()
+        self.typer._cancel.clear()
         self._set_busy(True)
         try:
             func()
@@ -544,6 +585,7 @@ class DcGuard(QObject):
         """
         if self._busy:
             return False
+        self._set_busy(True)
         threading.Thread(target=self._manual_relogin, name="relogin-now",
                          daemon=True).start()
         return True
@@ -555,6 +597,7 @@ class DcGuard(QObject):
     # ------------------------------------------------------------ DC zinciri
     def _handle_dc(self, grabber):
         self._cancel.clear()
+        self.typer._cancel.clear()
         self._set_busy(True)
         relogin = self.relogin_enabled
         try:
@@ -663,27 +706,39 @@ class DcGuard(QObject):
             self._sleep(0.5)
         self.log("Oyun kapandı.")
 
-        # 2-3) launcher → START (bağlantı yoksa launcher yeniden başlatılır)
-        self._launch_and_start(path)
+        # 2) buradan sonrası aşama sürücüsünde: launcher → giriş → OTP → … → oyun
+        self._drive()
 
-        # 4) oyun + giriş ekranı (en çok 1 dk)
+    def _stage_launch(self):
+        """Aşama 'closed': launcher → START → oyunun giriş ekranına gelmesi."""
+        self._require_account()
+        path = self.launcher_path
+        if not path or not os.path.isfile(path):
+            raise LoginAborted("Launcher yolu geçersiz ({}) — Hızlı Giriş sekmesinden "
+                               "seç.".format(path or "boş"))
+        # launcher → START (bağlantı yoksa launcher yeniden başlatılır)
+        self._launch_and_start(path)
         self.status.emit("Oyunun açılması bekleniyor (1 dk)…", "warn")
-        hwnd, match, origin = self._wait_login_screen(GAME_OPEN_WAIT_S)
+        hwnd, match, _origin = self._wait_login_screen(GAME_OPEN_WAIT_S)
         if match is None:
             raise LoginAborted("Oyun 1 dk içinde giriş ekranına gelmedi.")
         self.log("Giriş ekranı açıldı.")
-        self._login_on_screen(hwnd, match)
 
     def _login_on_screen(self, hwnd, match):
-        """Giriş ekranı açıkken: ID kutusu → hızlı giriş → sonucu değerlendir."""
+        """Giriş ekranı açıkken: ID kutusu → hızlı giriş → beklenen ekranı bekle."""
         creds = self._creds
-        # 5) ID kutusuna tıkla, hızlı giriş
         self._bring_front(hwnd, "Oyun penceresi")
         self._sleep(0.4)
         frame, origin = self._grab_window(hwnd)
         fresh = self.finder.find(frame, "login_id", TH_LOGIN)
-        if fresh is not None:          # öne alınırken pencere kaydıysa güncel konum
+        if fresh is not None:
             match = fresh
+        # Ekran ortasına tıkla: odak garantisi
+        if frame is not None:
+            h, w = frame.shape[:2]
+            self._click(origin[0] + w // 2, origin[1] + h // 2, "ekran ortası")
+            self._sleep(0.3)
+        # ID kutusuna tıkla
         self._bring_front(hwnd, "Oyun penceresi")
         bx, by = match.point(*LOGIN_ID_BOX)
         self._click(origin[0] + bx, origin[1] + by, "ID kutusu")
@@ -693,38 +748,32 @@ class DcGuard(QObject):
         self.typer._cancel.clear()
         self.typer.type_login(creds.username, creds.password, hwnd)
         self.log("Kullanıcı adı / şifre gönderildi.")
-        self._sleep(AFTER_ENTER_S)
-
-        # 6) giriş sonrası: OTP ekranı mı, oyun kapandı mı, başka hata mı?
-        self.status.emit("OTP ekranı bekleniyor…", "warn")
-        outcome = self._wait_after_login(OTP_SEARCH_S)
-        if outcome == "closed":
-            self._report_problem("❌ Kullanıcı adı/şifre girildikten sonra OYUN KAPANDI.")
-            raise Reported("Giriş sonrası oyun kapandı.")
-        if outcome == "dc":
-            self._report_problem("❌ Giriş sonrası sunucu bağlantısı koptu (Disconnected).",
-                                 with_photo=True)
-            raise Reported("Giriş sonrası bağlantı koptu.")
-        if outcome != "otp":
-            self.log("OTP ekranı {} sn içinde görülmedi.".format(int(OTP_SEARCH_S)))
+        # ENTER sonrası beklenen ekranı bekle
+        self._sleep(random.uniform(0.8, 1.5))   # ENTER sonrası insansı bekleme
+        nxt, _f, _o, _hw = self._wait_screen(
+            {"otp_queue", "otp", "notice", "server", "ingame", "dead", "queue"}, 35.0)
+        if nxt is None:
             self._report_problem(
-                "⚠️ Giriş bilgileri gönderildi ama OTP ekranı gelmedi — "
-                "beklenmeyen bir ekran/hata olabilir. Ekran görüntüsü:", with_photo=True)
-            self.status.emit("Giriş gönderildi; OTP ekranı görülmedi.", "warn")
-            return
-        self.log("OTP ekranı geldi.")
-        self._otp_flow()
+                "⚠️ Giriş ENTER'ından sonra 35 sn içinde beklenen ekran gelmedi. Ekran:",
+                with_photo=True)
+            raise Reported("Giriş sonrası ekran gelmedi.")
 
     # ------------------------------------------------------------ giriş sonrası
+    def _msg(self, text, soft=False):
+        """message.emit sarmalayıcı: soft_notify açıksa yalnız soft=True olanlar gönderilir."""
+        if not self.soft_notify or soft:
+            self.message.emit(text)
+
     def _report_problem(self, text, with_photo=False):
         """Önemli sorun: log + kısa bip bip + Telegram (tike bakılmaksızın)."""
         self.log(text)
-        self.message.emit(text)
+        self.message.emit(text)      # hatalar soft_notify'dan bağımsız HER ZAMAN gönderilir
         if with_photo:
             self._send_screenshot(text if len(text) < 200 else "")
         self._alarm_async(FAIL_BEEP)
 
-    def _send_screenshot(self, caption):
+    def _send_screenshot(self, caption, soft=False):
+        """Ekran görüntüsü gönder. soft=True ise soft_notify modunda da gönderilir."""
         hwnd = self._game_hwnd()
         frame = None
         if hwnd:
@@ -735,7 +784,7 @@ class DcGuard(QObject):
             import cv2
 
             ok, data = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
-            if ok:
+            if ok and (not self.soft_notify or soft):
                 self.photo.emit(data.tobytes(), caption)
         except Exception:
             pass
@@ -913,26 +962,33 @@ class DcGuard(QObject):
             cx, cy = match.center()
             self._click(origin[0] + cx, origin[1] + cy, "OTP hata Confirm")
             self.log("OTP hata çerçevesinde Confirm'e basıldı.")
-            self._sleep(1.5)
-            screen, _f, _o = self._game_screen()
-            if screen != "otp_error":
+            nxt, _f, _o, _hw = self._wait_screen({"otp", "notice", "server"}, 10.0)
+            if nxt is not None:
                 return
         raise LoginAborted("OTP hata çerçevesi kapatılamadı.")
 
     def _otp_flow(self, force=False):
         # Telegram'dan /oyunagir ile başlatıldıysa kullanıcı zaten Telegram'da:
         # "OTP iste" tiki kapalı olsa bile OTP Telegram'dan istenir.
+        manual = None
         if not (self.otp_enabled or force or self._telegram_initiated):
-            self.notify.emit("🔐 Giriş yapıldı, OTP ekranı açık — OTP'yi OYUNA elle gir "
-                             "(\"OTP iste\" tiki kapalı olduğu için Telegram'dan "
-                             "istenmiyor).")
+            manual = ("🔐 OTP ekranı açık — OTP'yi OYUNA elle gir (\"OTP iste\" tiki "
+                      "kapalı). {} dk bekleniyor, girince giriş kaldığı yerden sürer.")
+        elif not self.otp_channel_ready():
+            manual = ("🔐 OTP ekranı açık — Telegram bağlı değil, OTP'yi OYUNA elle gir. "
+                      "{} dk bekleniyor, girince giriş kaldığı yerden sürer.")
+        if manual:
+            # Elle giriş: OTP ekranı kapanana kadar bekle; sonra sürücü devam eder.
+            self.notify.emit(manual.format(int(OTP_WAIT_S // 60)))
             self._beep(OTP_BEEP)
-            self.status.emit("OTP ekranında — OTP'yi gir.", "ok")
-            return
-        if not self.otp_channel_ready():
-            self.log("OTP iste açık ama Telegram eşleşmemiş — OTP'yi elle gir.")
-            self._beep(OTP_BEEP)
-            self.status.emit("OTP ekranında — Telegram bağlı değil, OTP'yi elle gir.", "warn")
+            self.status.emit("OTP ekranında — OTP'yi oyuna gir.", "warn")
+            end = time.monotonic() + OTP_WAIT_S
+            while self.current_state()[0] in ("otp", "otp_error"):
+                if time.monotonic() >= end:
+                    self._report_problem("⏰ OTP {} dk içinde girilmedi.".format(
+                        int(OTP_WAIT_S // 60)))
+                    raise Reported("OTP girilmedi.")
+                self._sleep(1.0)
             return
         for attempt in range(1, OTP_MAX_TRIES + 1):
             code = self._ask_otp(attempt)
@@ -942,14 +998,15 @@ class DcGuard(QObject):
             if result == "accepted":
                 self.log("OTP kabul edildi.")
                 self.status.emit("OTP kabul edildi.", "ok")
-                if self.server_index:
-                    self.message.emit("✅ OTP kabul edildi — sunucu seçimine geçiliyor.")
-                    self._after_otp()
-                else:
-                    self.message.emit("✅ OTP kabul edildi, oyuna giriliyor.")
-                    self._sleep(2.0)
-                    self._send_screenshot("OTP sonrası ekran")
-                return
+                self._msg("✅ OTP kabul edildi.")
+                # OTP sonrası geçiş ekranlarını bekle (notice / server / charselect).
+                # ingame burada direkt gelmez; live scanner'ın eski HP değerleriyle
+                # false-positive oluşmasın diye bekliyoruz.
+                self._wait_screen(
+                    {"notice", "server", "charselect", "login", "closed", "dc"},
+                    SCREEN_WAIT_S,
+                )
+                return                       # sonraki aşamaya sürücü karar verir
             if result == "closed":
                 self._report_problem("❌ OTP girildikten sonra OYUN KAPANDI.")
                 raise Reported("OTP sonrası oyun kapandı.")
@@ -962,7 +1019,7 @@ class DcGuard(QObject):
                 raise Reported("OTP sonrası bağlantı koptu.")
             if result == "error":
                 self.log("OTP hatalı (OTP Error).")
-                self.message.emit("❌ OTP hatalı / reddedildi (OTP Error). Confirm'e "
+                self._msg("❌ OTP hatalı / reddedildi (OTP Error). Confirm'e "
                                   "basılıyor…")
                 self._press_otp_error_confirm()
                 continue
@@ -1001,58 +1058,246 @@ class DcGuard(QObject):
                     return state, frame, origin, hwnd
             if time.monotonic() >= end:
                 return None, None, None, hwnd
-            self._sleep(0.6)
+            self._sleep(1.0)
 
     def _double_click(self, x, y, what):
         self._click(x, y, what)
         time.sleep(random.uniform(0.07, 0.13))
         self._click(x, y, what)
 
-    def _after_otp(self, force=False):
-        """OTP kabul edildikten sonra: Notice → sunucu → kanal (çift tık) → captcha."""
-        if not self.server_index:
-            if force:
-                self.message.emit("ℹ️ Sunucu/kanal seçilmemiş (Hızlı Giriş sekmesi). "
-                                  "Ekranı elle tamamla.")
-                self._send_screenshot("Şu anki ekran")
-            return
-        server_name = SERVER_NAMES[self.server_index - 1] if (
-            self.server_index <= len(SERVER_NAMES)) else str(self.server_index)
-        for _round in range(3):
-            # Yalnız tanıdık ekranlar: OTP'den hemen sonraki yükleme karesi
-            # "open" görünür ve sunucu seçimi geçildi SANILMAMALI.
-            state, frame, origin, hwnd = self._wait_screen(
-                ("notice", "server", "captcha", "captcha_error"), SCREEN_WAIT_S)
-            if state is None:
-                self._report_problem("⚠️ OTP sonrası Notice / sunucu ekranı gelmedi. Ekran:",
-                                     with_photo=True)
-                raise Reported("Sunucu ekranı gelmedi.")
-            if state == "notice":
-                self._press_screen_button(hwnd, frame, origin, "notice_confirm",
-                                          "Notice Confirm")
+    def _server_name(self):
+        if not self.server_index or self.server_index > len(SERVER_NAMES):
+            return None
+        return SERVER_NAMES[self.server_index - 1]
+
+    # ------------------------------------------------------------ aşama sürücüsü
+    def _stage_number(self, state):
+        key = STAGE_OF.get(state, state)
+        for index, (name, title) in enumerate(STAGES, start=1):
+            if name == key:
+                return index, title
+        return None, STATE_LABELS.get(state, state)
+
+    def _drive(self):
+        """Oyuna girene kadar: ekrana bak → aşamayı belirle → o aşamanın işini yap.
+
+        Her aşama değişiminde Telegram'a "📍 Aşama n/8" bildirimi gider. Bir aşama
+        sınırından fazla tekrarlanırsa (ilerlemiyorsa) ya da tanınmayan ekran
+        uzun sürerse ekran görüntüsüyle durur — sessizce beklemez.
+        """
+        counts = {}
+        last_stage = None
+        unknown_since = None
+        deadline = time.monotonic() + DRIVE_TIMEOUT_S
+        total = len(STAGES)
+        while True:
+            self._check()
+            if time.monotonic() >= deadline:
+                self._report_problem("⏰ Giriş {} dk içinde tamamlanamadı. Ekran:".format(
+                    DRIVE_TIMEOUT_S // 60), with_photo=True)
+                raise Reported("Giriş zaman aşımı.")
+            state, frame = self.current_state()
+
+            if state in ("open",):
+                # Yükleme / geçiş ekranı: tanıdık bir ekran gelmesini bekle
+                unknown_since = unknown_since or time.monotonic()
+                if time.monotonic() - unknown_since >= UNKNOWN_WAIT_S:
+                    self._report_problem(
+                        "⚠️ {} sn'dir tanınmayan bir ekran var (son aşama: {}). Ekran:".format(
+                            int(UNKNOWN_WAIT_S),
+                            self._stage_number(last_stage)[1] if last_stage else "—"),
+                        with_photo=True)
+                    raise Reported("Tanınmayan ekranda takıldı.")
                 self._sleep(1.0)
                 continue
-            if state in ("captcha", "captcha_error"):
-                self._captcha_flow()
+            unknown_since = None
+
+            stage = STAGE_OF.get(state, state)
+            if stage != last_stage:
+                number, title = self._stage_number(state)
+                self.log("Aşama {}/{}: {}.".format(number, total, title))
+                self.status.emit("Aşama {}/{}: {}".format(number, total, title), "warn")
+                self._msg("📍 Aşama {}/{} — {}".format(number, total, title),
+                          soft=(stage == "otp"))
+                last_stage = stage
+
+            if stage == "ingame":
+                self._msg("✅ Oyundasın.", soft=True)
+                self._send_screenshot("Oyun içi", soft=True)
+                self.status.emit("Oyunda.", "ok")
+                self._after_login()
                 return
-            # state == "server"
-            self._select_server(hwnd, frame, origin, server_name)
-            state, frame, origin, hwnd = self._wait_screen(
-                ("captcha", "captcha_error", "charselect", "ingame", "open"), SCREEN_WAIT_S)
-            if state in ("captcha", "captcha_error"):
-                self._captcha_flow()
-                return
-            if state == "charselect":
-                self._select_character()
-                return
-            if state in ("ingame", "open"):
-                self.message.emit("✅ Kanala girildi (captcha istenmedi). Ekran:")
-                self._send_screenshot("Kanal sonrası ekran")
-                return
-            self.log("Kanal çift tıklandı ama captcha/karakter ekranı gelmedi — tekrar.")
-        self._report_problem("❌ Sunucu/kanal seçimi 3 denemede tamamlanamadı. Ekran:",
-                             with_photo=True)
-        raise Reported("Sunucu/kanal seçimi tamamlanamadı.")
+
+            if state == "otp_queue":
+                deadline += self._wait_otp_queue()    # OTP kuyruk süresi sayılmaz
+                continue
+            if state == "queue":
+                deadline += self._wait_queue()        # sunucu sıra süresi sayılmaz
+                continue
+
+            counts[state] = counts.get(state, 0) + 1
+            if counts[state] > STAGE_LIMITS.get(state, 4):
+                self._report_problem(
+                    "❌ '{}' aşaması {} kez denendi ama ilerlemiyor — durduruldu. "
+                    "Ekran:".format(STATE_LABELS.get(state, state), counts[state] - 1),
+                    with_photo=True)
+                raise Reported("Aşama ilerlemiyor: {}.".format(state))
+
+            if self._run_stage(state, frame):
+                return                                   # oyuna girildi / bilerek duruldu
+
+    def _run_stage(self, state, frame):
+        """Tek bir aşamanın işi. True = akış bitti (oyunda / bilerek durdu)."""
+        hwnd = self._game_hwnd()
+        if state == "closed":
+            self._stage_launch()
+        elif state == "dc":
+            grabber = window_capture.WindowGrabber(self._game_hwnd)
+            try:
+                self._press_confirm(grabber)
+            finally:
+                grabber.close()
+            self._wait_game_closed()
+        elif state == "login":
+            frame, _origin = self._grab_window(hwnd)
+            match = self.finder.find(frame, "login_id", TH_LOGIN) if frame is not None else None
+            if match is None:
+                return False                              # bir sonraki turda tekrar bak
+            self._require_account()
+            self._login_on_screen(hwnd, match)
+        elif state in ("otp", "otp_error"):
+            if state == "otp_error":
+                self._press_otp_error_confirm()
+            self._otp_flow(force=self._telegram_initiated)
+        elif state == "notice":
+            frame, origin = self._grab_window(hwnd)
+            self._press_screen_button(hwnd, frame, origin, "notice_confirm", "Notice Confirm")
+            nxt, _f, _o, _hw = self._wait_screen(
+                {"server", "login", "ingame", "dead"}, 15.0)
+            if nxt is None:
+                self._report_problem(
+                    "⚠️ Notice Confirm'den sonra 15 sn içinde beklenen ekran gelmedi. Ekran:",
+                    with_photo=True)
+                raise Reported("Notice sonrası ekran gelmedi.")
+        elif state == "server":
+            name = self._server_name()
+            if name is None:
+                self._msg("⏸ Sunucu seçim ekranındasın ama Hızlı Giriş sekmesinde "
+                                  "SUNUCU SEÇİLMEMİŞ — burada duruldu. Sunucu/kanal "
+                                  "seçip /oyunagir yaz.")
+                self._send_screenshot("Sunucu seçim ekranı")
+                self.status.emit("Sunucu seçilmemiş — sunucu ekranında duruldu.", "warn")
+                return True
+            frame, origin = self._grab_window(hwnd)
+            self._select_server(hwnd, frame, origin, name)
+            # Kanal çift tıktan sonra captcha gelebilir de gelmeyebilir de;
+            # bilinen bir sonraki ekranı bekle (sabit sleep yerine).
+            next_s, _f, _o, _hw = self._wait_screen(
+                {"captcha", "captcha_error", "charselect", "notice", "queue"},
+                SCREEN_WAIT_S,
+            )
+            if next_s is None:
+                self._report_problem(
+                    "⚠️ Kanal seçiminden sonra {} sn içinde beklenen ekran (captcha / "
+                    "karakter seçimi / duyuru / sıra) gelmedi. Ekran:".format(int(SCREEN_WAIT_S)),
+                    with_photo=True)
+                raise Reported("Kanal sonrası ekran gelmedi.")
+        elif state in ("captcha", "captcha_error"):
+            self._captcha_flow()
+        elif state == "charselect":
+            self._select_character()
+            return True                                   # oyuna girdi ya da bilerek durdu
+        return False
+
+    def _queue_visible(self):
+        hwnd = self._game_hwnd()
+        if not hwnd:
+            return None
+        frame, _origin = self._grab_window(hwnd)
+        if frame is None:
+            return None
+        return self.finder.find(frame, "queue_cancel", TH_SCREEN) is not None
+
+    def _wait_otp_queue(self):
+        """OTP giriş kuyruğu: Cancel butonu kaybolana kadar bekler. Geçen süreyi döner."""
+        start = time.monotonic()
+        self.log("OTP giriş kuyruğu — sırada bekleniyor.")
+        self.status.emit("OTP giriş kuyruğunda bekleniyor…", "warn")
+        self._msg("⏳ OTP giriş kuyruğundayız. Sıra bitince OTP ekranı açılacak.")
+        self._send_screenshot("OTP giriş kuyruğu")
+        self._sleep(random.uniform(1.5, 2.5))   # insansı başlangıç gecikmesi
+        exit_since = None
+        while True:
+            self._check()
+            elapsed = time.monotonic() - start
+            if elapsed >= QUEUE_WAIT_S:
+                self._report_problem(
+                    "⏰ {} dk OTP kuyruğunda beklendi, sıra bitmedi — durduruldu. "
+                    "Ekran:".format(QUEUE_WAIT_S // 60), with_photo=True)
+                raise Reported("OTP giriş kuyruğu bitmedi.")
+            state, _frame = self.current_state()
+            if state == "closed":
+                return time.monotonic() - start
+            if state == "dc":
+                self._report_problem("❌ OTP kuyruğunda beklenirken bağlantı koptu.",
+                                     with_photo=True)
+                raise Reported("OTP kuyruğunda beklenirken DC.")
+            if state not in ("otp_queue", "queue"):
+                exit_since = exit_since or time.monotonic()
+                if time.monotonic() - exit_since >= QUEUE_GONE_S:
+                    minutes = (time.monotonic() - start) / 60.0
+                    self.log("OTP kuyruğu bitti ({:.1f} dk).".format(minutes))
+                    self._msg("✅ OTP kuyruğu bitti ({:.0f} dk), OTP ekranı bekleniyor.".format(
+                        max(1, round(minutes))))
+                    self._sleep(random.uniform(1.0, 2.0))   # kuyruk sonu insansı duraklama
+                    return time.monotonic() - start
+            else:
+                exit_since = None
+            self._sleep(QUEUE_POLL_S)
+
+    def _wait_queue(self):
+        """Sunucu sırası: queue dışı ekran gelene kadar bekler (tıklamaz). Geçen süreyi döner."""
+        start = time.monotonic()
+        self.log("Sunucu dolu — sırada bekleniyor.")
+        self.status.emit("Sunucu dolu — sırada bekleniyor…", "warn")
+        self._msg("⏳ Sunucu dolu, sıradasın. Sıra bitince otomatik devam edilecek.")
+        self._send_screenshot("Sıra ekranı")
+        exit_since = None
+        while True:
+            self._check()
+            elapsed = time.monotonic() - start
+            if elapsed >= QUEUE_WAIT_S:
+                self._report_problem("⏰ {} dk sırada beklendi, sıra bitmedi — durduruldu. "
+                                     "Ekran:".format(QUEUE_WAIT_S // 60), with_photo=True)
+                raise Reported("Sunucu sırası bitmedi.")
+            state, _frame = self.current_state()
+            if state == "closed":
+                return time.monotonic() - start      # oyun kapandı: sürücü halleder
+            if state == "dc":
+                self._report_problem("❌ Sırada beklenirken bağlantı koptu.", with_photo=True)
+                raise Reported("Sırada beklenirken DC.")
+            if state != "queue":
+                exit_since = exit_since or time.monotonic()
+                if time.monotonic() - exit_since >= QUEUE_GONE_S:
+                    minutes = (time.monotonic() - start) / 60.0
+                    self.log("Sıra bitti ({:.1f} dk), sonraki ekran: {}.".format(minutes, state))
+                    self._msg("✅ Sıra bitti ({:.0f} dk), devam ediliyor.".format(
+                        max(1, round(minutes))))
+                    return time.monotonic() - start
+            else:
+                exit_since = None
+            self._sleep(1.0)
+
+    def _wait_game_closed(self):
+        """DC Confirm'ünden sonra istemci kapanır; kapanmasını bekle."""
+        end = time.monotonic() + GAME_CLOSE_WAIT_S
+        while self._game_hwnd():
+            if time.monotonic() >= end:
+                raise LoginAborted(
+                    "Oyun 10 sn içinde kapanmadı — ikinci istemci açılmasın diye "
+                    "durduruldu.")
+            self._sleep(0.5)
+        self.log("Oyun kapandı.")
 
     def _press_screen_button(self, hwnd, frame, origin, template, what):
         match = self.finder.find(frame, template, TH_SCREEN)
@@ -1067,30 +1312,68 @@ class DcGuard(QObject):
         header = self.finder.find(frame, "server_header", TH_SCREEN)
         if header is None:
             raise LoginAborted("Sunucu listesi okunamadı.")
-        row = self.server_index - 1
+        row = SERVER_ROWS.get(server_name, self.server_index) - 1
         sx, sy = header.point(SERVER_ROW0[0], SERVER_ROW0[1] + SERVER_ROW_STEP * row)
         self._bring_front(hwnd, "Oyun penceresi")
         self._click(origin[0] + sx, origin[1] + sy, "Sunucu " + server_name)
         self.log("Sunucuya tıklandı: {}.".format(server_name))
-        self._sleep(random.uniform(0.8, 1.2))
+        self._sleep(random.uniform(1.1, 1.9))
         cx, cy = header.point(CHANNEL_DX, SERVER_ROW0[1] + SERVER_ROW_STEP * row
                               + CHANNEL_STEP * (self.channel_index - 1))
         self._bring_front(hwnd, "Oyun penceresi")
         self._double_click(origin[0] + cx, origin[1] + cy,
                            "Kanal {}{}".format(server_name, self.channel_index))
         self.log("Kanala çift tıklandı: {}{}.".format(server_name, self.channel_index))
-        self.message.emit("🌐 {}{} kanalına giriliyor…".format(server_name, self.channel_index))
+        self._msg("🌐 {}{} kanalına giriliyor…".format(server_name, self.channel_index))
 
     def _captcha_flow(self):
-        """Captcha: önce OCR servisi dener; başarısızsa Telegram'a gönderir → yaz + Confirm."""
+        """Captcha: OCR dener; güven düşükse yeniler (maks AUTO_REFRESH_MAX kez, sonra Telegram)."""
         for attempt in range(1, CAPTCHA_MAX_TRIES + 1):
+            code = self._captcha_get_code(attempt)
+            self._type_captcha(code)
+            result = self._wait_captcha_result()
+            if result == "accepted":
+                self.log("Captcha kabul edildi.")
+                self._msg("✅ Captcha kabul edildi.")
+                return
+            if result == "server":
+                self._msg("⚠️ Captcha sonrası sunucu listesine dönüldü.")
+                return
+            self.log("Captcha reddedildi (Entered characters does not match).")
+            self._msg("❌ Captcha yanlış girildi — uyarı kapatılıyor, yenisi "
+                              "isteniyor…")
+            self._sleep(1.0)
+        self._report_problem("❌ Captcha {} denemede geçilemedi.".format(CAPTCHA_MAX_TRIES),
+                             with_photo=True)
+        raise Reported("Captcha geçilemedi.")
+
+    def _captcha_get_code(self, attempt):
+        """Captcha görselini yakalar ve OCR ile kod döner.
+
+        Akış:
+          1. Yüksek güven (≥MIN_CONFIDENCE): doğrudan kabul.
+          2. Düşük güven: aynı görseli 2. kez OCR'a gönder.
+             İki sonuç aynıysa düşük güvende kabul et (denesin, mismatch gelirse
+             dış döngü tekrar girer).
+          3. İki sonuç farklı veya OCR servisi yok: 10 sn bekle, yenile, 1 sn bekle.
+          4. AUTO_REFRESH_MAX kez başarısızsa Telegram'a sor.
+
+        Captcha_error (mismatch uyarısı) görülünce:
+          - Hata kapatılır (Confirm)
+          - 10 sn beklenir, yenile butonuna basılır, 1 sn beklenir
+          - Yeni captcha okunur
+        """
+        for auto_try in range(1, AUTO_REFRESH_MAX + 1):
             state, frame, origin, hwnd = self._wait_screen(
                 ("captcha", "captcha_error"), SCREEN_WAIT_S)
             if state == "captcha_error":
                 self._dismiss_captcha_error(hwnd, frame, origin)
+                self._sleep(CAPTCHA_REFRESH_WAIT_S)
+                self._refresh_captcha(hwnd)
+                self._sleep(1.0)
                 state, frame, origin, hwnd = self._wait_screen(("captcha",), SCREEN_WAIT_S)
             if state is None:
-                break
+                raise LoginAborted("Captcha ekranı kayboldu.")
             match = self.finder.find(frame, "captcha_text", TH_SCREEN)
             x1, y1 = match.point(CAPTCHA_IMAGE[0], CAPTCHA_IMAGE[1])
             x2, y2 = match.point(CAPTCHA_IMAGE[2], CAPTCHA_IMAGE[3])
@@ -1098,52 +1381,67 @@ class DcGuard(QObject):
             data = self._jpeg(crop if crop.size else frame)
             if data:
                 self.photo.emit(data, "🧩 Captcha")
-            prefix = "🧩 Captcha geldi." if attempt == 1 else "🔁 Yeni captcha."
-            # Önce yerel OCR servisiyle otomatik çöz (http://127.0.0.1:3000)
-            ocr = captcha_ocr.recognize(crop if crop.size else None)
-            if ocr is not None and ocr[1] >= captcha_ocr.MIN_CONFIDENCE:
-                code, confidence = ocr
+            prefix = ("🧩 Captcha geldi." if attempt == 1 and auto_try == 1
+                      else "🔁 Yeni captcha.")
+            ocr1 = captcha_ocr.recognize(crop if crop.size else None)
+            if ocr1 is not None and ocr1[1] >= captcha_ocr.MIN_CONFIDENCE:
+                code, confidence = ocr1
                 self.log("Captcha OCR: {} (güven {:.2f}).".format(code, confidence))
-                self.message.emit("🤖 Captcha otomatik okundu ({:.0f}% güven) → {}".format(
+                self._msg("🤖 Captcha otomatik okundu ({:.0f}% güven) → {}".format(
                     confidence * 100, code))
+                return code
+            # Güven düşük: 2. deneme ile tutarlılık kontrolü
+            reason = ("OCR güveni düşük ({:.0f}%)".format(ocr1[1] * 100)
+                      if ocr1 is not None else "OCR servisi bağlı değil")
+            if ocr1 is not None:
+                ocr2 = captcha_ocr.recognize(crop)
+                if ocr2 is not None and ocr1[0] == ocr2[0]:
+                    self.log("Captcha OCR tutarlı (düşük güven): {} ({:.0f}%/{:.0f}%).".format(
+                        ocr1[0], ocr1[1] * 100, ocr2[1] * 100))
+                    self._msg(
+                        "🤖 Captcha düşük güvende deneniyor ({:.0f}%/{:.0f}%) → {}".format(
+                            ocr1[1] * 100, ocr2[1] * 100, ocr1[0]))
+                    return ocr1[0]
+            # İki sonuç farklı veya OCR yok: yenile döngüsü
+            if auto_try < AUTO_REFRESH_MAX:
+                self._msg(
+                    "⚠️ {} — 10 sn bekleniyor, captcha yenileniyor ({}/{})…".format(
+                        reason, auto_try, AUTO_REFRESH_MAX - 1))
+                self._sleep(CAPTCHA_REFRESH_WAIT_S)
+                self._refresh_captcha(hwnd)
+                self._sleep(1.0)
             else:
-                # OCR yoksa veya güven eşiğin altındaysa Telegram'a sor
+                # AUTO_REFRESH_MAX kez başarısız: Telegram'a sor
                 if not self.otp_channel_ready():
-                    reason = ("OCR güveni düşük ({:.0f}%)".format(ocr[1] * 100)
-                              if ocr is not None else "OCR servisi bağlı değil")
                     self._report_problem(
                         "🧩 Captcha ekranı geldi; {} ve Telegram bağlı değil — "
                         "captcha'yı elle gir.".format(reason))
                     raise Reported("Captcha: OCR başarısız, Telegram bağlı değil.")
-                if ocr is not None:
-                    self.message.emit(
-                        "⚠️ OCR güveni düşük ({:.0f}%) — Telegram'dan onay alınıyor.".format(
-                            ocr[1] * 100))
-                code = self._ask_prompt(
+                self._msg(
+                    "⚠️ {} kez OCR başarısız ({}) — Telegram'dan isteniyor.".format(
+                        AUTO_REFRESH_MAX, reason), soft=True)
+                return self._ask_prompt(
                     "captcha", CAPTCHA_WAIT_S,
                     "{} Resimdeki 4 karakteri yaz (büyük/küçük harf önemli, {} dk "
                     "içinde).\n\n🔒 CAPTCHA MODU: komutlar kapalı — vazgeçmek için "
                     "/iptal.".format(prefix, int(CAPTCHA_WAIT_S // 60)),
                     "Captcha", attempt)
-            self._type_captcha(code)
-            result = self._wait_captcha_result()
-            if result == "accepted":
-                self.log("Captcha kabul edildi.")
-                self.message.emit("✅ Captcha kabul edildi.")
-                self._select_character()
-                return
-            if result == "server":
-                self.message.emit("⚠️ Captcha sonrası sunucu listesine dönüldü, kanal "
-                                  "yeniden seçiliyor…")
-                self._after_otp()
-                return
-            self.log("Captcha reddedildi (Entered characters does not match).")
-            self.message.emit("❌ Captcha yanlış girildi — uyarı kapatılıyor, yenisi "
-                              "isteniyor…")
-            self._sleep(1.0)
-        self._report_problem("❌ Captcha {} denemede geçilemedi.".format(CAPTCHA_MAX_TRIES),
-                             with_photo=True)
-        raise Reported("Captcha geçilemedi.")
+        raise LoginAborted("Captcha kodu alınamadı.")   # normalde ulaşılmaz
+
+    def _refresh_captcha(self, hwnd):
+        """Captcha yenile butonunu ekranda arar (şablon eşleşmesi) ve tıklar."""
+        frame, origin = self._grab_window(hwnd)
+        if frame is None:
+            self.log("Captcha yenile: pencere yakalanamadı.")
+            return
+        btn = self.finder.find(frame, "captcha_refresh", TH_SCREEN)
+        if btn is None:
+            self.log("Captcha yenile butonu bulunamadı; atlanıyor.")
+            return
+        cx, cy = btn.center()
+        self._bring_front(hwnd, "Oyun penceresi")
+        self._click(origin[0] + cx, origin[1] + cy, "Captcha yenile")
+        self.log("Captcha yenile butonuna basıldı.")
 
     # ------------------------------------------------------------ karakter seçimi
     def _read_character(self, hwnd):
@@ -1157,22 +1455,12 @@ class DcGuard(QObject):
         name = win_ocr.read_text(frame[max(0, y1):y2, max(0, x1):x2])
         return name, start, frame, origin
 
-    def _arrow_active(self, frame, start, offset):
-        import cv2
-
-        x, y = start.point(*offset)
-        half = max(4, int(12 * start.scale))
-        patch = frame[max(0, y - half):y + half, max(0, x - half):x + half]
-        if not patch.size:
-            return False
-        sat = float(cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)[:, :, 1].mean())
-        return sat >= CHAR_ARROW_ACTIVE_SAT
-
     def _select_character(self):
-        """Karakter seçim ekranı: istenen ada gelene kadar oklarla gez → Start Game.
+        """Karakter seçim ekranı: klavye sol ok ile slotları gez → Start Game.
 
-        Slotlar dairesel değil (1-2-3-4): önce sola gidilir (sol ok gri = 1. slot),
-        sonra sağa (sağ ok gri = son slot). Her geçişten sonra 4 sn beklenir.
+        Başlangıç slotu her zaman en sağdaki (4. slot). Sol ok ile sola doğru
+        CHAR_SLOTS-1 kez geçiş yapılır; her geçişten sonra CHAR_SWITCH_WAIT_S
+        beklenir ve slot okunur.
         """
         state, frame, origin, hwnd = self._wait_screen(("charselect",), SCREEN_WAIT_S)
         if state is None:
@@ -1180,37 +1468,32 @@ class DcGuard(QObject):
             raise Reported("Karakter seçim ekranı gelmedi.")
         target = win_ocr.normalize_name(self.character_name)
         if not target:
-            self.message.emit("👤 Karakter seçim ekranındasın (karakter adı ayarlanmamış, "
+            self._msg("👤 Karakter seçim ekranındasın (karakter adı ayarlanmamış, "
                               "burada duruldu). Ekran:")
             self._send_screenshot("Karakter seçim ekranı")
             self.status.emit("Karakter seçim ekranında.", "ok")
             return
         self.status.emit("Karakter aranıyor: {}…".format(self.character_name), "warn")
         seen = []
-        direction = "left"
-        for _step in range(CHAR_SLOTS * 2 + 1):
+        for step in range(CHAR_SLOTS):
             self._check()
             name, start, frame, origin = self._read_character(hwnd)
             if start is None:
                 self._report_problem("⚠️ Karakter seçim ekranı kayboldu. Ekran:",
                                      with_photo=True)
                 raise Reported("Karakter seçim ekranı kayboldu.")
-            self.log("Karakter slotu okundu: '{}'.".format(name or "?"))
+            self.log("Karakter slotu okundu ({}): '{}'.".format(step + 1, name or "?"))
             if name and name not in seen:
                 seen.append(name)
             if target and win_ocr.normalize_name(name) == target:
                 self._press_start_game(hwnd, start, origin, name)
                 return
-            if direction == "left" and not self._arrow_active(frame, start, CHAR_LEFT):
-                direction = "right"            # 1. slota gelindi, artık sağa
-            if direction == "right" and not self._arrow_active(frame, start, CHAR_RIGHT):
-                break                          # son slot, karakter yok
-            arrow = CHAR_LEFT if direction == "left" else CHAR_RIGHT
-            ax, ay = start.point(*arrow)
-            self._bring_front(hwnd, "Oyun penceresi")
-            self._click(origin[0] + ax, origin[1] + ay,
-                        "Sol ok" if direction == "left" else "Sağ ok")
-            self._sleep(CHAR_SWITCH_WAIT_S)
+            if step < CHAR_SLOTS - 1:
+                self._bring_front(hwnd, "Oyun penceresi")
+                self._input.key_event_locked(SC_LEFT, VK_LEFT, up=False, extended=True)
+                time.sleep(0.08)
+                self._input.key_event_locked(SC_LEFT, VK_LEFT, up=True, extended=True)
+                self._sleep(CHAR_SWITCH_WAIT_S)
         self._report_problem(
             "❌ '{}' adlı karakter bu sunucuda bulunamadı. Görülen karakterler: {}".format(
                 self.character_name, ", ".join(seen) or "—"), with_photo=True)
@@ -1221,7 +1504,7 @@ class DcGuard(QObject):
         self._bring_front(hwnd, "Oyun penceresi")
         self._click(origin[0] + cx, origin[1] + cy, "Start Game")
         self.log("Karakter seçildi: {} — Start Game'e basıldı.".format(name))
-        self.message.emit("🎮 {} seçildi, Start Game'e basıldı…".format(name))
+        self._msg("🎮 {} seçildi, Start Game'e basıldı…".format(name))
         end = time.monotonic() + SCREEN_WAIT_S
         while time.monotonic() < end:
             self._sleep(1.0)
@@ -1230,10 +1513,12 @@ class DcGuard(QObject):
                 self._report_problem("❌ Start Game sonrası oyun KAPANDI.")
                 raise Reported("Start Game sonrası oyun kapandı.")
             if state not in ("charselect",):
-                self._sleep(5.0)                # dünya yüklensin
-                self.message.emit("✅ Oyuna girildi ({}). Ekran:".format(name))
-                self._send_screenshot("Oyun içi")
+                # Yükleme ekranı geçip HP barı görünene kadar bekle
+                self._wait_screen({"ingame", "dead"}, GAME_OPEN_WAIT_S)
+                self._msg("✅ Oyuna girildi ({}). Ekran:".format(name), soft=True)
+                self._send_screenshot("Oyun içi", soft=True)
                 self.status.emit("Oyuna girildi: {}.".format(name), "ok")
+                self._after_login()
                 return
         self._report_problem("⚠️ Start Game'e basıldı ama karakter seçim ekranı kapanmadı.",
                              with_photo=True)
@@ -1581,6 +1866,28 @@ class DcGuard(QObject):
         raise LoginAborted(
             "{} {} denemede öne alınamadı — yanlış pencereye tıklanmasın diye "
             "durduruldu.".format(what, FOCUS_TRIES))
+
+    def _after_login(self):
+        """Oyuna giriş tamamlandı: Hızlı Giriş'teki "Giriş sonrası" seçimi."""
+        action = self.after_login
+        if action == AFTER_NOTIFY:
+            self.log("Giriş sonrası: bip + Telegram mesajı.")
+            self._alarm_async(LOGIN_BEEP)
+            self._msg("🔔 Oyuna giriş tamamlandı.")
+        elif action == AFTER_FISH:
+            hwnd = self._game_hwnd()
+            if not hwnd:
+                self.log("Giriş sonrası balık: oyun penceresi bulunamadı.")
+                self._msg("⚠️ Balık tutma başlatılamadı: oyun penceresi yok.")
+                return
+            self._bring_front(hwnd, "Oyun penceresi")
+            self._sleep(0.5)
+            if self._input.press_raw("space"):
+                self.log("Giriş sonrası: boşluk basıldı (balık tutma).")
+                self._msg("🎣 Balık tutma başlatıldı (boşluk basıldı).")
+            else:
+                self.log("Giriş sonrası: boşluk tuşu gönderilemedi.")
+                self._msg("⚠️ Balık tutma için boşluk tuşu gönderilemedi.")
 
     # ------------------------------------------------------------ arama
     def _search_screen_once(self, names):
