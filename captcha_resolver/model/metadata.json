@@ -1,0 +1,46 @@
+{
+  "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+  "input_width": 256,
+  "input_height": 64,
+  "crops": [
+    [
+      24,
+      0,
+      80,
+      64
+    ],
+    [
+      56,
+      0,
+      112,
+      64
+    ],
+    [
+      88,
+      0,
+      144,
+      64
+    ],
+    [
+      120,
+      0,
+      176,
+      64
+    ]
+  ],
+  "character_count": 4,
+  "alignment": {
+    "method": "projection-gaussian-v1",
+    "first_center_min": 32,
+    "first_center_max": 100,
+    "spacing": 32,
+    "sigma": 8,
+    "background_density": 8
+  },
+  "crop_width": 56,
+  "crop_height": 64,
+  "temperature": 1.9352753162384033,
+  "normalization": "1 - grayscale / 255",
+  "input_name": "images",
+  "output_name": "logits"
+}

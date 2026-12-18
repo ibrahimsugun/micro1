@@ -1328,6 +1328,7 @@ class DcGuard(QObject):
 
     def _captcha_flow(self):
         """Captcha: OCR dener; güven düşükse yeniler (maks AUTO_REFRESH_MAX kez, sonra Telegram)."""
+        captcha_ocr.ensure_running()        # gömülü OCR sunucusunu gerekirse başlat
         for attempt in range(1, CAPTCHA_MAX_TRIES + 1):
             code = self._captcha_get_code(attempt)
             self._type_captcha(code)

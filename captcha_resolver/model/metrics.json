@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "device": "cpu",
+  "seed": 42,
+  "total_images": 31293,
+  "character_count": 4,
+  "duplicates_removed": 0,
+  "split_counts": {
+    "train": 21734,
+    "validation": 4809,
+    "test": 4750
+  },
+  "best_epoch": 88,
+  "epochs_run": 100,
+  "training_seconds": 9891.1,
+  "validation": {
+    "images": 4809,
+    "correct_codes": 4112,
+    "code_accuracy": 0.8550634384155273,
+    "character_accuracy": 0.9607506990432739
+  },
+  "test": {
+    "images": 4750,
+    "correct_codes": 4054,
+    "code_accuracy": 0.8534736633300781,
+    "character_accuracy": 0.9602105021476746
+  },
+  "test_code_accuracy_95ci": [
+    0.843131171998307,
+    0.8632448674632818
+  ],
+  "temperature": 1.9352753162384033,
+  "confidence_note": "Validation temperature-scaled character probabilities; code score is their product, not a measured per-image success rate.",
+  "alphabet_counts": {
+    "0": 1462,
+    "1": 1830,
+    "o": 391,
+    "C": 3652,
+    "2": 2101,
+    "j": 905,
+    "Z": 4099,
+    "M": 2356,
+    "F": 2311,
+    "P": 3449,
+    "B": 2201,
+    "3": 2136,
+    "J": 3324,
+    "W": 3821,
+    "N": 2189,
+    "A": 2232,
+    "p": 643,
+    "K": 3916,
+    "Q": 2174,
+    "5": 2034,
+    "S": 3955,
+    "R": 2193,
+    "U": 2848,
+    "V": 4183,
+    "h": 1842,
+    "4": 2157,
+    "m": 1972,
+    "X": 4264,
+    "y": 1778,
+    "G": 2037,
+    "f": 1402,
+    "6": 2027,
+    "E": 2217,
+    "7": 2152,
+    "D": 2092,
+    "O": 3724,
+    "i": 1272,
+    "q": 2042,
+    "8": 2172,
+    "d": 2111,
+    "I": 2278,
+    "n": 1970,
+    "9": 1840,
+    "L": 2149,
+    "a": 2022,
+    "H": 2348,
+    "b": 1957,
+    "e": 1992,
+    "g": 1552,
+    "c": 432,
+    "r": 1499,
+    "T": 2099,
+    "Y": 2443,
+    "s": 281,
+    "t": 1865,
+    "l": 526,
+    "u": 1262,
+    "v": 226,
+    "w": 145,
+    "x": 164,
+    "k": 308,
+    "z": 148
+  },
+  "train_alphabet_counts": {
+    "0": 1035,
+    "2": 1454,
+    "M": 1589,
+    "F": 1573,
+    "P": 2362,
+    "B": 1532,
+    "3": 1465,
+    "1": 1287,
+    "J": 2311,
+    "W": 2684,
+    "N": 1568,
+    "A": 1512,
+    "p": 450,
+    "K": 2707,
+    "Q": 1477,
+    "5": 1430,
+    "S": 2741,
+    "R": 1533,
+    "U": 1964,
+    "Z": 2792,
+    "4": 1514,
+    "m": 1368,
+    "X": 2953,
+    "V": 2876,
+    "C": 2557,
+    "G": 1439,
+    "6": 1406,
+    "E": 1541,
+    "7": 1456,
+    "D": 1409,
+    "O": 2596,
+    "f": 1013,
+    "q": 1389,
+    "8": 1493,
+    "d": 1499,
+    "I": 1580,
+    "9": 1253,
+    "a": 1382,
+    "b": 1351,
+    "e": 1444,
+    "g": 1073,
+    "n": 1379,
+    "c": 302,
+    "L": 1507,
+    "r": 1080,
+    "T": 1465,
+    "o": 255,
+    "Y": 1696,
+    "h": 1285,
+    "y": 1211,
+    "s": 205,
+    "H": 1653,
+    "i": 897,
+    "l": 377,
+    "j": 645,
+    "t": 1326,
+    "u": 898,
+    "v": 156,
+    "w": 100,
+    "x": 108,
+    "k": 230,
+    "z": 103
+  },
+  "top_confusions": [
+    {
+      "expected": "p",
+      "predicted": "P",
+      "count": 41
+    },
+    {
+      "expected": "U",
+      "predicted": "u",
+      "count": 36
+    },
+    {
+      "expected": "o",
+      "predicted": "O",
+      "count": 31
+    },
+    {
+      "expected": "u",
+      "predicted": "U",
+      "count": 29
+    },
+    {
+      "expected": "J",
+      "predicted": "j",
+      "count": 29
+    },
+    {
+      "expected": "H",
+      "predicted": "h",
+      "count": 24
+    },
+    {
+      "expected": "j",
+      "predicted": "J",
+      "count": 23
+    },
+    {
+      "expected": "M",
+      "predicted": "m",
+      "count": 23
+    },
+    {
+      "expected": "z",
+      "predicted": "Z",
+      "count": 23
+    },
+    {
+      "expected": "f",
+      "predicted": "F",
+      "count": 23
+    },
+    {
+      "expected": "k",
+      "predicted": "K",
+      "count": 22
+    },
+    {
+      "expected": "O",
+      "predicted": "o",
+      "count": 22
+    },
+    {
+      "expected": "F",
+      "predicted": "f",
+      "count": 22
+    },
+    {
+      "expected": "c",
+      "predicted": "C",
+      "count": 22
+    },
+    {
+      "expected": "S",
+      "predicted": "s",
+      "count": 21
+    }
+  ],
+  "split_policy": "SHA256(pin-ocr-v1:PIN); first 15% test, next 15% validation, rest train. Same PIN always stays in one split. Pixel duplicates removed.",
+  "limitations": [
+    "Only this 256x64 layout is supported.",
+    "Some lowercase classes have very few examples.",
+    "Confidence is not a correctness guarantee."
+  ],
+  "epoch_training_seconds": 9875.9,
+  "export_seconds": 0.2,
+  "total_elapsed_seconds": 10064.2
+}

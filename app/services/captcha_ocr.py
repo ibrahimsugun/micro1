@@ -1,11 +1,16 @@
 """Yerel CaptchaResolver HTTP servisi üzerinden captcha otomatik çözme.
 
-Servis: http://127.0.0.1:3000  (Node.js, start.bat ile başlatılır)
-Model : pin-ocr.onnx — 4 karakterli PIN görsellerini CPU'da okur, %85 başarı.
+Servis: http://127.0.0.1:3000  (Node.js, ONNX pin-ocr modeli).
+Model : pin-ocr.onnx — 4 karakterli PIN görsellerini CPU'da okur.
+
+Sunucu PROJEYE GÖMÜLÜ (captcha_resolver/) ve gerekince OTOMATİK başlatılır;
+kullanıcının elle start.bat çalıştırması gerekmez. ensure_running() servisi
+ayağa kaldırır (node server.mjs), recognize() çözümü yapar.
 
 Kullanım:
     from . import captcha_ocr
-    result = captcha_ocr.recognize(crop_bgr)   # numpy BGR array
+    captcha_ocr.ensure_running()                # servis yoksa başlat
+    result = captcha_ocr.recognize(crop_bgr)    # numpy BGR array
     if result is not None:
         code, confidence = result
         if confidence >= captcha_ocr.MIN_CONFIDENCE:
@@ -13,6 +18,11 @@ Kullanım:
 """
 
 import json
+import os
+import subprocess
+import sys
+import threading
+import time
 import urllib.request
 import urllib.error
 
@@ -24,6 +34,72 @@ RECOGNIZE_TIMEOUT_S = 8.0
 MIN_CONFIDENCE = 0.70   # bu eşiğin altında Telegram'a yönlendir
 _OCR_W, _OCR_H = 256, 64
 _BOUNDARY = b"----MicroCapBoundary9e2b"
+
+START_WAIT_S = 20.0     # node server.mjs ayağa kalkana kadar beklenir
+_start_lock = threading.Lock()
+_proc = None            # başlatılan node süreci (tekil)
+
+
+def _resolver_dir():
+    """Gömülü captcha_resolver klasörü (hem kaynak hem paketlenmiş exe için)."""
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        cand = os.path.join(base, "captcha_resolver")
+        if os.path.isdir(cand):
+            return cand
+    here = os.path.dirname(os.path.abspath(__file__))        # app/services
+    root = os.path.dirname(os.path.dirname(here))            # proje kökü
+    return os.path.join(root, "captcha_resolver")
+
+
+def ensure_running(wait_s=START_WAIT_S):
+    """Servis ayakta değilse gömülü sunucuyu başlatır ve hazır olmasını bekler.
+
+    Returns: True (servis hazır) / False (başlatılamadı).
+    """
+    global _proc
+    if is_alive():
+        return True
+    with _start_lock:
+        if is_alive():
+            return True
+        resolver = _resolver_dir()
+        server = os.path.join(resolver, "server.mjs")
+        if not os.path.isfile(server):
+            return False
+        if not os.path.isdir(os.path.join(resolver, "node_modules")):
+            return False          # bağımlılık yok (install.bat çalıştırılmalı)
+        try:
+            flags = 0
+            if os.name == "nt":
+                flags = 0x08000000      # CREATE_NO_WINDOW (konsol açılmasın)
+            _proc = subprocess.Popen(
+                ["node", "server.mjs"],
+                cwd=resolver,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=flags,
+            )
+        except Exception:
+            return False
+        end = time.monotonic() + wait_s
+        while time.monotonic() < end:
+            if is_alive():
+                return True
+            if _proc.poll() is not None:     # süreç erken öldü
+                return False
+            time.sleep(0.5)
+    return is_alive()
+
+
+def stop():
+    """Başlatılan node sürecini kapatır (program kapanırken)."""
+    global _proc
+    if _proc is not None and _proc.poll() is None:
+        try:
+            _proc.terminate()
+        except Exception:
+            pass
+    _proc = None
 
 
 def _multipart(image_bytes):

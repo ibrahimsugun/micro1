@@ -1,0 +1,14 @@
+{
+  "name": "pin-ocr-cpu",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "256x64 dört karakterli PIN görüntüleri için yerel CPU OCR",
+  "scripts": {"start": "node server.mjs", "test": "node --test test/*.test.mjs"},
+  "engines": {"node": ">=20"},
+  "allowScripts": {
+    "onnxruntime-node": "1.23.2",
+    "sharp": "0.34.4"
+  },
+  "dependencies": {"express": "5.1.0", "multer": "2.0.2", "onnxruntime-node": "1.23.2", "sharp": "0.34.4"}
+}

@@ -24,3 +24,6 @@ desktop.ini
 hizli_giris.json
 hizli_giris.json.tmp
 dc_log.txt
+
+# CaptchaResolver bagimliliklari (install.bat ile yeniden uretilir)
+captcha_resolver/node_modules/

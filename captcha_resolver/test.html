@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIN OCR Test</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#d0d5dd; --accent:#2563eb; --ok:#15803d; --err:#b91c1c; --code:#f2f4f7; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111418; --card:#1a1f25; --fg:#e6e8eb; --muted:#98a2b3; --line:#344054; --accent:#60a5fa; --ok:#4ade80; --err:#f87171; --code:#0d1014; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.sub { margin:0 0 20px; color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  #drop { border:2px dashed var(--line); border-radius:8px; padding:20px; text-align:center; color:var(--muted); cursor:pointer; }
+  #drop.over { border-color:var(--accent); color:var(--accent); }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  #preview { display:none; image-rendering:pixelated; width:256px; height:64px; border:1px solid var(--line); background:#fff; }
+  #code { font:600 32px/1 ui-monospace, Consolas, monospace; letter-spacing:6px; }
+  #status { color:var(--muted); }
+  #status.ok { color:var(--ok); } #status.err { color:var(--err); }
+  pre { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:12px; margin:0; overflow:auto; max-height:420px; font:13px/1.45 ui-monospace, Consolas, monospace; }
+  label { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>PIN OCR Test</h1>
+  <p class="sub">256×64 PNG, JPEG, WebP veya TGA seçin; API yanıtı JSON olarak aşağıda görünür.</p>
+
+  <div class="card">
+    <div id="drop">Görseli buraya bırakın veya tıklayıp seçin</div>
+    <input id="file" type="file" accept=".png,.jpg,.jpeg,.webp,.tga,image/png,image/jpeg,image/webp" hidden>
+    <div class="row" style="margin-top:12px">
+      <canvas id="preview" width="256" height="64"></canvas>
+      <div>
+        <div id="code"></div>
+        <div id="status">Dosya seçilmedi.</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="send" disabled>Gönder</button>
+      <button id="health" class="ghost">/api/health</button>
+      <label><input id="auto" type="checkbox" checked> Seçince otomatik gönder</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between; margin-bottom:8px">
+      <strong id="endpoint">Yanıt</strong>
+      <button id="copy" class="ghost" disabled>JSON kopyala</button>
+    </div>
+    <pre id="json">{}</pre>
+  </div>
+</main>
+<script>
+  // Sabit API adresi: sayfa dosyadan (file://) acilsa da bu adrese gider.
+  const API = 'http://127.0.0.1:3000';
+  const $ = id => document.getElementById(id);
+  let current = null;
+
+  function setStatus(text, kind = '') { $('status').textContent = text; $('status').className = kind; }
+  function showJson(endpoint, status, data) {
+    $('endpoint').textContent = `${endpoint} → HTTP ${status}`;
+    $('json').textContent = JSON.stringify(data, null, 2);
+    $('copy').disabled = false;
+  }
+
+  // TGA tarayicida dogrudan gorunmedigi icin onizleme elle cozulur (24/32 bit, tip 2).
+  function drawTga(bytes) {
+    const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const w = v.getUint16(12, true), h = v.getUint16(14, true), bpp = bytes[16] / 8, d = bytes[17];
+    if (bytes[2] !== 2 || ![3, 4].includes(bpp) || w !== 256 || h !== 64) return false;
+    const ctx = $('preview').getContext('2d'), img = ctx.createImageData(w, h), off = 18 + bytes[0];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const s = off + (y * w + x) * bpp, dy = d & 0x20 ? y : h - 1 - y, dx = d & 0x10 ? w - 1 - x : x, t = (dy * w + dx) * 4;
+      img.data[t] = bytes[s + 2]; img.data[t + 1] = bytes[s + 1]; img.data[t + 2] = bytes[s]; img.data[t + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return true;
+  }
+
+  async function pick(file) {
+    if (!file) return;
+    current = file;
+    $('send').disabled = false;
+    $('code').textContent = '';
+    const canvas = $('preview'), ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 256, 64);
+    let shown = false;
+    if (/\.tga$/i.test(file.name)) shown = drawTga(new Uint8Array(await file.arrayBuffer()));
+    else {
+      try { const bmp = await createImageBitmap(file); ctx.drawImage(bmp, 0, 0, 256, 64); shown = true; } catch {}
+    }
+    canvas.style.display = shown ? 'block' : 'none';
+    setStatus(`${file.name} · ${file.size} bayt`);
+    if ($('auto').checked) send();
+  }
+
+  async function send() {
+    if (!current) return;
+    const isTga = /\.tga$/i.test(current.name);
+    const endpoint = isTga ? '/api/recognize/tga' : '/api/recognize';
+    let init;
+    if (isTga) init = { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: current };
+    else { const form = new FormData(); form.append('image', current); init = { method: 'POST', body: form }; }
+    $('send').disabled = true;
+    setStatus('Gönderiliyor...');
+    const started = performance.now();
+    try {
+      const res = await fetch(API + endpoint, init);
+      const data = await res.json().catch(() => ({ error: 'Yanıt JSON değil.' }));
+      const total = Math.round(performance.now() - started);
+      showJson(endpoint, res.status, data);
+      if (res.ok) {
+        $('code').textContent = data.code;
+        setStatus(`Güven: %${(data.confidence * 100).toFixed(1)} · sunucu ${data.processingMs} ms · toplam ${total} ms`, 'ok');
+      } else { $('code').textContent = ''; setStatus(data.error || `HTTP ${res.status}`, 'err'); }
+    } catch (e) {
+      setStatus(`Sunucuya ulaşılamadı (${API}). start.bat çalışıyor mu? ${e.message}`, 'err');
+    } finally { $('send').disabled = false; }
+  }
+
+  $('drop').onclick = () => $('file').click();
+  $('file').onchange = e => pick(e.target.files[0]);
+  $('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+  $('drop').ondragleave = () => $('drop').classList.remove('over');
+  $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); pick(e.dataTransfer.files[0]); };
+  $('send').onclick = send;
+  $('health').onclick = async () => {
+    try { const r = await fetch(API + '/api/health'); showJson('/api/health', r.status, await r.json()); setStatus('Sunucu hazır.', 'ok'); }
+    catch (e) { setStatus(`Sunucuya ulaşılamadı (${API}). start.bat çalışıyor mu? ${e.message}`, 'err'); }
+  };
+  $('copy').onclick = () => navigator.clipboard.writeText($('json').textContent).then(() => setStatus('JSON panoya kopyalandı.', 'ok'));
+</script>
+</body>
+</html>
