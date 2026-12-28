@@ -24,7 +24,7 @@ import os
 import time
 from ctypes import wintypes
 
-TRIAL_DAYS = 7
+TRIAL_DAYS = 14
 
 _ROLLBACK_TOLERANCE = 24 * 3600
 _DAY = 86400

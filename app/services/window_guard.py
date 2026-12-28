@@ -2,11 +2,15 @@
 
 Yalnız GUI thread'inde QTimer ile çalışır (kural #5).
 
-NORMAL MOD: Ön plandaki pencerenin BAŞLIĞI ayarlı başlıkla eşleşmezse
+GÖRÜNTÜ (her iki mod): Oyun penceresi başlıktan HWND ile bulunup izlenir ve
+tarayıcı HER ZAMAN bu pencereyi okur. Böylece normal mod ile arka plan modu
+aynı kareyi görür, kalibrasyon modlar arasında aynen geçerlidir.
+
+NORMAL MOD (kapı): Ön plandaki pencerenin BAŞLIĞI ayarlı başlıkla eşleşmezse
 app_state.game_focused temizlenir; ilk master başlatmasında başlık boşsa ön
 plandaki pencereden otomatik yakalanır.
 
-ARKA PLAN MODU: Pencere HWND ile bulunup izlenir. Kapı artık "ön planda mı"
+ARKA PLAN MODU (kapı): Kapı artık "ön planda mı"
 değil, "pencere yaşıyor ve YAKALANABILIYOR mu" sorusudur; böylece oyun başka
 pencerelerin arkasındayken de modüller çalışmaya devam eder. Pencere kapanıp
 yeniden açılırsa HWND yeniden çözülür (kendini onarır).
@@ -106,8 +110,6 @@ class WindowGuard(QObject):
         self._embed = enabled
         self._last = None
         self._status = None
-        if not enabled:
-            self._set_hwnd(None)
         self._tick()
 
     def embed_mode(self) -> bool:
@@ -142,9 +144,12 @@ class WindowGuard(QObject):
         return title
 
     def _tick(self):
+        # Pencere her iki modda da çözülür: tarayıcı onu okur.
+        hwnd = self._resolve_hwnd()
         if self._embed:
-            ready = self._tick_embed()
+            ready = self._tick_embed(hwnd)
         else:
+            self._update_capture_status(hwnd)
             if not self._title or foreground_is_own():
                 # Kendi panelimiz öndeyken oyun odakta sayılmaz.
                 ready = False
@@ -159,13 +164,11 @@ class WindowGuard(QObject):
             self._last = ready
             self.focusChanged.emit(ready)
 
-    def _tick_embed(self) -> bool:
-        """Kapı: pencere yaşıyor ve yakalanabiliyor mu? (ön plan ŞARTI YOK)"""
+    def _resolve_hwnd(self):
+        """Başlıktan oyun penceresini bul/izle (her iki modda)."""
         if not self._title:
             self._set_hwnd(None)
-            self._set_status("Oyun penceresi başlığı boş.")
-            return False
-
+            return None
         hwnd = self._hwnd
         if hwnd and not window_capture.is_window_usable(hwnd):
             hwnd = None
@@ -173,6 +176,28 @@ class WindowGuard(QObject):
             # Kapanma / yeniden açılma / HWND değişimi burada kendini onarır.
             hwnd = window_capture.find_game_window(self._title, self._own_pid)
         self._set_hwnd(hwnd)
+        return hwnd
+
+    def _update_capture_status(self, hwnd):
+        """Normal mod: kapıyı etkilemez, yalnız canlı görünüme durum yazar."""
+        if not self._title:
+            self._set_status("Oyun penceresi başlığı boş.")
+        elif not hwnd:
+            self._set_status("Oyun penceresi bulunamadı: '{}'".format(self._title))
+        elif window_capture.is_window_minimized(hwnd):
+            self._set_status("Pencere simge durumunda.")
+        elif (self._scanner is not None
+              and time.monotonic() - self._scanner.stamp() > CAPTURE_STALE_SECONDS):
+            self._set_status("Görüntü alınamıyor: {}".format(
+                self._scanner.last_error or "kare gelmiyor"))
+        else:
+            self._set_status("")
+
+    def _tick_embed(self, hwnd) -> bool:
+        """Kapı: pencere yaşıyor ve yakalanabiliyor mu? (ön plan ŞARTI YOK)"""
+        if not self._title:
+            self._set_status("Oyun penceresi başlığı boş.")
+            return False
 
         if not hwnd:
             self._set_status("Oyun penceresi bulunamadı: '{}'".format(self._title))

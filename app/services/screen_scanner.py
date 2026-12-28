@@ -4,12 +4,17 @@ Tuzak #1: mss örneği YALNIZ oluşturulduğu thread'te kullanılabilir; bu yüz
 örnek run() içinde yaratılır ve dışarıya asla sızmaz. Modüller ve kalibrasyon
 canlı okuması aynı kareyi paylaşır.
 
-İki mod vardır ve dışarıya verdikleri SÖZLEŞME AYNIDIR — (BGR kare, origin):
-  * MODE_SCREEN : tüm sanal masaüstü (mss) — varsayılan, eski davranış birebir.
-  * MODE_WINDOW : yalnız hedef pencere (arka plan modu). Kare pencerenin CLIENT
-    alanıdır, origin de client'ın ekran köşesidir; böylece region() ekran
-    koordinatlı kalibrasyon dikdörtgenlerini DEĞİŞMEDEN doğru diliyor ve
-    pencere başka pencerelerin arkasındayken bile okuma sürüyor.
+Kaynak OTOMATİK seçilir; iki yolun dışarıya verdiği SÖZLEŞME AYNIDIR —
+(BGR kare, origin):
+  * MODE_WINDOW : oyun penceresi bulunduysa (HWND verildiyse) HER ZAMAN bu yol,
+    arka plan modu açık da olsa kapalı da. Kare pencerenin CLIENT alanıdır,
+    origin de client'ın ekran köşesidir; region() ekran koordinatlı kalibrasyon
+    dikdörtgenlerini değişmeden doğru diliyor, pencere başka pencerelerin
+    arkasındayken bile okuma sürüyor. Böylece iki mod AYNI kareyi okur ve
+    kalibrasyon modlar arasında taşınabilir kalır.
+  * MODE_SCREEN : yalnız pencere henüz bulunamadıysa (başlık boş / oyun kapalı)
+    yedek olarak tüm sanal masaüstü (mss). Bu karelerle kalibrasyon referansı
+    kaydedilmez ve ölçeklenmez (bkz. is_window_frame).
 """
 
 import threading
@@ -59,7 +64,8 @@ class ScreenScanner:
         # Mod ve hedef pencere GUI thread'inden yazılır, tarayıcı thread'inden
         # okunur. Düz atama GIL altında atomiktir; kilide gerek yok. Sayaç
         # değişince grabber tarayıcı thread'inde YENİDEN kurulur (tuzak #1).
-        self._mode = MODE_SCREEN
+        self._mode = MODE_SCREEN       # kurulu grabber'ın yolu
+        self._frame_mode = MODE_SCREEN  # yayındaki karenin geldiği yol
         self._hwnd = None
         self._target_gen = 0
 
@@ -78,27 +84,34 @@ class ScreenScanner:
             self._thread = None
 
     # ------------------------------------------------------------------ mod
-    def set_mode(self, mode: str):
-        """MODE_SCREEN / MODE_WINDOW. Tarayıcı çalışırken de değiştirilebilir."""
-        mode = MODE_WINDOW if mode == MODE_WINDOW else MODE_SCREEN
+    def mode(self) -> str:
+        """Yayındaki karenin kaynağı: MODE_WINDOW ya da MODE_SCREEN (yedek)."""
+        return self._frame_mode
+
+    def is_window_frame(self) -> bool:
+        """Yayındaki kare oyun penceresinden mi? Kalibrasyon referansı yalnız
+        bu karelerle kaydedilir/ölçeklenir; masaüstü yedeği asla referans olmaz."""
+        with self._lock:
+            return self._frame is not None and self._frame_mode == MODE_WINDOW
+
+    def set_target_hwnd(self, hwnd):
+        """Okunacak oyun penceresi. Verilince pencere yakalamaya, None olunca
+        masaüstü yedeğine geçilir (geçiş tarayıcı thread'inde yapılır)."""
+        hwnd = int(hwnd) if hwnd else None
+        mode = MODE_WINDOW if hwnd else MODE_SCREEN
+        self._hwnd = hwnd
         if mode != self._mode:
             self._mode = mode
             self._target_gen += 1          # grabber'ı yeniden kurdur
-
-    def mode(self) -> str:
-        return self._mode
-
-    def set_target_hwnd(self, hwnd):
-        """Pencere modunda okunacak HWND. Grabber her karede yeniden okur."""
-        self._hwnd = int(hwnd) if hwnd else None
 
     def target_hwnd(self):
         return self._hwnd
 
     # ------------------------------------------------------------------ döngü
     def _run(self):
-        grab, teardown = self._make_grabber()
         built_gen = self._target_gen
+        built_mode = self._mode
+        grab, teardown = self._make_grabber(built_mode)
         frames = 0
         window_start = time.monotonic()
         try:
@@ -108,11 +121,12 @@ class ScreenScanner:
                     # Mod değişti: eski grabber'ı BU thread'te yık, yenisini
                     # yine BU thread'te kur (mss/GDI nesneleri thread'e bağlı).
                     built_gen = self._target_gen
+                    built_mode = self._mode
                     try:
                         teardown()
                     except Exception:
                         pass
-                    grab, teardown = self._make_grabber()
+                    grab, teardown = self._make_grabber(built_mode)
                 try:
                     frame, origin = grab()
                     if frame is not None:
@@ -120,6 +134,7 @@ class ScreenScanner:
                             self._frame = frame
                             self._stamp = cycle_start
                             self._origin = origin
+                            self._frame_mode = built_mode
                             self._frame_ready.notify_all()
                         self.last_error = ""
                 except Exception as exc:
@@ -141,9 +156,9 @@ class ScreenScanner:
         finally:
             teardown()
 
-    def _make_grabber(self):
+    def _make_grabber(self, mode):
         """(grab, teardown) döndürür. MSS başarısızsa PyAutoGUI'ye düşer."""
-        if self._mode == MODE_WINDOW:
+        if mode == MODE_WINDOW:
             from .window_capture import WindowGrabber
 
             grabber = WindowGrabber(lambda: self._hwnd)
@@ -174,7 +189,7 @@ class ScreenScanner:
                     return np.ascontiguousarray(raw[:, :, :3]), origin
 
                 grab_mss()                             # ilk kare: gerçek doğrulama
-                self.backend = "MSS"
+                self.backend = "MSS (masaüstü yedeği)"
                 return grab_mss, sct.close
             except Exception as exc:
                 self.last_error = f"MSS kullanılamadı ({exc}); PyAutoGUI'ye geçildi."

@@ -134,37 +134,33 @@ class StatusReader(QObject):
         self._check_resolution()
 
     def _check_resolution(self):
-        from ..services.screen_scanner import MODE_WINDOW
+        """Kalibrasyon, okunan oyun penceresiyle hâlâ örtüşüyor mu?
 
-        if self.ctx.scanner.mode() == MODE_WINDOW:
-            self._check_window_bounds()
+        Görüntü her iki modda da oyun penceresinden okunur; masaüstü yedeği
+        (pencere bulunamadı) kalibrasyonla KARŞILAŞTIRILMAZ — aksi halde
+        masaüstü boyutu "çözünürlük değişti" sanılıp rect'ler bozulurdu.
+        """
+        if not self.ctx.scanner.is_window_frame():
             return
-
-        saved = self.ctx.calibration.screen_size
-        if not saved:
-            return
-        current = self.ctx.scanner.screen_size()
-        if current == (0, 0):
-            return
-        if tuple(saved) == tuple(current):
-            if not self.ctx.state.resolution_ok.is_set():
-                self.ctx.state.resolution_ok.set()
-                self._warned_resolution = False
-            return
-        self._fail_resolution(tuple(saved), tuple(current))
+        self._check_window_bounds()
 
     def _check_window_bounds(self):
-        """Arka plan modu: kare EKRANIN tamamı değil, pencerenin client alanı.
+        """Kare EKRANIN tamamı değil, oyun penceresinin client alanı.
 
-        Bu yüzden kayıtlı ekran çözünürlüğüyle karşılaştırmak anlamsızdır.
-        Doğru soru şudur: kalibre edilmiş dikdörtgenler yakalanan karenin
-        İÇİNDE mi? Değilse (pencere taşınmış/boyutlanmış) ölçüm sessizce
+        Pencere yalnız TAŞINDIYSA rect'ler sessizce kaydırılır (kayıpsız).
+        Boyut değiştiyse kullanıcıya yeniden ölçekleme sorulur. Son olarak
+        kalibre dikdörtgenler karenin İÇİNDE mi bakılır; değilse ölçüm sessizce
         yanlış okurdu — hatta bar hiç görünmeyip sahte ölüm alarmı verirdi.
         """
         frame, _stamp, origin = self.ctx.scanner.frame()
         if frame is None:
             return
         height, width = frame.shape[:2]
+        calib = self.ctx.calibration
+        calib.follow_window(origin, (width, height))
+        if calib.screen_size and tuple(calib.screen_size) != (width, height):
+            self._fail_resolution(tuple(calib.screen_size), (width, height))
+            return
         rects = [self.ctx.calibration.rect(name)
                  for name in self.ctx.calibration.saved_names()]
         rects = [r for r in rects if r]

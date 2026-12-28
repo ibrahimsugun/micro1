@@ -16,12 +16,15 @@ class CalibrationManager(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._regions = {name: CalibrationRegion(name) for name in CALIB_ORDER}
-        # Kayıt anındaki REFERANS: (origin_x, origin_y, genişlik, yükseklik).
-        # origin = yakalanan karenin sol-üst köşesi (ekran modunda sanal
-        # masaüstü köşesi, pencere modunda oyunun client köşesi). Çözünürlük /
-        # zoom / oyun çözünürlüğü değişince rect'ler bu referansa göre ORANLA
-        # yeniden hesaplanır (rescale_to).
+        # Kayıt anındaki REFERANS: (origin_x, origin_y, genişlik, yükseklik)
+        # = oyun penceresinin CLIENT alanı (ekran koordinatı). Görüntü her iki
+        # modda da pencereden okunduğu için referans moddan bağımsızdır.
+        # Pencere taşınınca rect'ler kayıpsız kaydırılır (follow_window),
+        # boyut değişince ORANLA yeniden hesaplanır (rescale_to).
         self.reference = None
+        # Eski profillerde referans tüm masaüstü olabilir (eski normal mod).
+        # False iken ilk pencere karesinde referans ölçeklemeden benimsenir.
+        self.reference_is_client = False
 
     # ------------------------------------------------------------------ referans
     @property
@@ -41,9 +44,18 @@ class CalibrationManager(QObject):
     def set_reference(self, origin, size):
         self.reference = (int(origin[0]), int(origin[1]),
                           int(size[0]), int(size[1]))
+        self.reference_is_client = True
+
+    @staticmethod
+    def _window_frame(scanner):
+        """Yalnız oyun penceresi karesi referans olabilir (masaüstü yedeği değil)."""
+        check = getattr(scanner, "is_window_frame", None)
+        return bool(check()) if callable(check) else True
 
     def set_reference_from_scanner(self, scanner):
         """Yakalanan karenin origin + boyutunu referans olarak alır."""
+        if not self._window_frame(scanner):
+            return False
         frame, _stamp, origin = scanner.frame()
         if frame is None:
             return False
@@ -83,11 +95,42 @@ class CalibrationManager(QObject):
             )
         self._regions = table
         self.reference = (nx0, ny0, nw, nh)
+        self.reference_is_client = True
         self.changed.emit()
         return True
 
+    def follow_window(self, origin, size) -> bool:
+        """Her pencere karesinde çağrılır; KULLANICIYA SORMADAN güvenli olanı yapar.
+
+        * Eski (masaüstü) referans: rect'ler zaten mutlak ekran koordinatıdır
+          ve aynı yeri gösterir; referans ölçeklemeden pencereye çevrilir.
+        * Pencere yalnız TAŞINDI (boyut aynı): rect'ler kayıpsız kaydırılır.
+        * Boyut değişti: hiçbir şey yapılmaz; çağıran kullanıcıya sorar.
+        Bir şey değiştiyse True döner.
+        """
+        origin = (int(origin[0]), int(origin[1]))
+        size = (int(size[0]), int(size[1]))
+        if not self.reference or size[0] <= 0 or size[1] <= 0:
+            return False
+        if not self.reference_is_client:
+            if (self.reference[2], self.reference[3]) == size:
+                # Boyut client'la aynı: eski arka plan modu kaydıdır, referans
+                # zaten pencereye aittir; aşağıda gerekirse kaydırılır.
+                self.reference_is_client = True
+            else:
+                # Eski normal mod (masaüstü) kaydı: rect'ler mutlak ekran
+                # koordinatı, aynen geçerli; yalnız referans pencereye çevrilir.
+                self.set_reference(origin, size)
+                self.changed.emit()
+                return True
+        if (self.reference[2], self.reference[3]) == size                 and (self.reference[0], self.reference[1]) != origin:
+            return self.rescale_to(origin, size)     # oran 1:1 = saf kaydırma
+        return False
+
     def rescale_to_scanner(self, scanner) -> bool:
         """Şu anki yakalama boyutuna göre yeniden ölçekler."""
+        if not self._window_frame(scanner):
+            return False
         frame, _stamp, origin = scanner.frame()
         if frame is None:
             return False
@@ -193,6 +236,7 @@ class CalibrationManager(QObject):
         data = {name: reg.to_dict() for name, reg in self._regions.items() if reg.saved}
         if self.reference:
             data["_ref"] = list(self.reference)
+            data["_ref_client"] = bool(self.reference_is_client)
             data["_screen"] = [self.reference[2], self.reference[3]]  # eski uyum
         return data
 
@@ -207,6 +251,7 @@ class CalibrationManager(QObject):
             )
         self._regions = table
         ref = data.get("_ref")
+        self.reference_is_client = bool(data.get("_ref_client", False))
         if ref and len(ref) == 4:
             self.reference = tuple(int(v) for v in ref)
         else:

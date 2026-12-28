@@ -1,12 +1,16 @@
 @echo off
 REM ===========================================================================
-REM  Birlesik KO - Nuitka ile tek dosya, bagimsiz, native-derlenmis exe.
+REM  MSN Micro - Nuitka ile TEK DOSYA (onefile), native-derlenmis exe.
 REM
 REM  Neden Nuitka: Python'u C'ye derler -> cikarilacak .pyc / decompile
 REM  edilebilir kaynak YOKTUR. PyInstaller'in aksine kaynak kodu geri donmez.
 REM
+REM  Onefile = tek exe, tum bagimliliklar icinde. Yaninda sadece profiles.ini /
+REM  program ayarlari olusur. (Not: onefile acilista Temp'e acildigi icin bazi
+REM  antivirusler yanlis-pozitif uyarabilir; kesin cozum kod imzalama.)
+REM
 REM  Kullanim:   build_nuitka.bat
-REM  Cikti:      dist\BirlesikKO.exe   (tek dosya, yan bagimlilik yok)
+REM  Cikti:      dist\BirlesikKO.exe  (TEK DOSYA - tek basina calisir)
 REM ===========================================================================
 
 setlocal
@@ -49,5 +53,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo TAMAM -> dist\BirlesikKO.exe
+echo TAMAM -> dist\BirlesikKO.exe  (TEK DOSYA - tek basina calisir)
 endlocal

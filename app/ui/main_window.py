@@ -56,7 +56,6 @@ from ..services.telegram_service import (
     TelegramService,
 )
 from ..services.hotkey_service import action_key_conflicts, display_name
-from ..services.screen_scanner import MODE_SCREEN, MODE_WINDOW
 from .live_view_window import LiveViewWindow
 from .overlay_window import OverlayWindow
 from .tabs.attack_tab import AttackTab
@@ -237,7 +236,7 @@ class MainWindow(QWidget):
         self.dc_guard.otpModeChanged.connect(self._on_otp_mode)
         self.dc_guard.live_provider = self.ctx.live.snapshot
         self.dc_guard.live_trusted = (
-            lambda: self.ctx.scanner.mode() == MODE_WINDOW
+            lambda: self.ctx.scanner.is_window_frame()
             or self.ctx.state.game_focused.is_set())
         self.dc_guard.message.connect(self._tg_send)
         self.dc_guard.soft_notify = self.telegram_card.soft_notify_enabled()
@@ -332,8 +331,9 @@ class MainWindow(QWidget):
 
         self.embed_check = QCheckBox("Arka plan modu", self.settings_box)
         self.embed_check.setToolTip(
-            "Görüntü, ekran yerine doğrudan oyun PENCERESİNDEN okunur; oyun "
-            "başka pencerelerin arkasında dururken bile tarama sürer.\n\n"
+            "Oyun ön planda olmasa da modüller çalışmaya devam eder. "
+            "(Görüntü her iki modda da doğrudan oyun PENCERESİNDEN okunur; "
+            "kalibrasyon iki modda aynıdır.)\n\n"
             "Tuş/tık gönderilirken oyun kısa süreliğine (~100 ms) ön plana "
             "alınır, sonra odak geri verilir — bu istemci girdiyi yalnızca "
             "odaktayken işliyor.\n\n"
@@ -660,7 +660,11 @@ class MainWindow(QWidget):
         self._on_changed()
 
     def _apply_embed_mode(self, enabled):
-        """Tarayıcı modu + pencere takibi + girdi hedefi tek yerden anahtarlanır."""
+        """Pencere kapısı + girdi hedefi tek yerden anahtarlanır.
+
+        Görüntü kaynağı bu moda BAĞLI DEĞİLDİR: tarayıcı her iki modda da oyun
+        penceresini okur (bkz. _on_hwnd_changed).
+        """
         if enabled and not self.window_edit.text().strip():
             if not self._loading:
                 QMessageBox.information(
@@ -668,22 +672,17 @@ class MainWindow(QWidget):
                     "Önce oyun penceresi başlığını gir veya 'Yakala' ile al.\n"
                     "Arka plan modu takip edilecek pencereyi başlıktan bulur.",
                 )
-        self.ctx.scanner.set_mode(MODE_WINDOW if enabled else MODE_SCREEN)
         self.window_guard.set_embed_mode(enabled)
-        if enabled:
-            if self._live_view_wanted:
-                self._show_live_view()
-        else:
-            self.ctx.scanner.set_target_hwnd(None)
-            self.ctx.input.set_embed_target(None)
-            self.live_view.stop()
-            self.live_view.hide()
+        self.ctx.input.set_embed_target(self.window_guard.hwnd() if enabled else None)
+        if self._live_view_wanted and not self.live_view.isVisible():
+            self._show_live_view()
         self._update_live_view_button()
 
     def _on_hwnd_changed(self, hwnd):
-        """Takip edilen pencere değişti: hem tarayıcı hem girdi aynı HWND'ye bakar."""
+        """Takip edilen pencere değişti: tarayıcı HER ZAMAN, girdi yalnız arka
+        plan modunda bu HWND'ye bakar."""
         self.ctx.scanner.set_target_hwnd(hwnd)
-        self.ctx.input.set_embed_target(hwnd)
+        self.ctx.input.set_embed_target(hwnd if self.embed_check.isChecked() else None)
         if hwnd and not self._warned_elevation:
             self._check_elevation(hwnd)
 
@@ -1249,8 +1248,8 @@ class MainWindow(QWidget):
         """Panel kalibre bir barın üzerine gelirse ölçüm bozulur; bir kez uyar."""
         if self._warned_overlap or not self.isVisible():
             return
-        if self.ctx.scanner.mode() == MODE_WINDOW:
-            # Arka plan modunda görüntü doğrudan oyun penceresinden alınır;
+        if self.ctx.scanner.is_window_frame():
+            # Görüntü doğrudan oyun penceresinden alınıyor;
             # panelin üstünü kapatması ölçümü bozamaz.
             return
         if self.settings.app_get("suppress_overlap_warning", False):

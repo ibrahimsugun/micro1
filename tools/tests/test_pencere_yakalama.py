@@ -168,7 +168,6 @@ grabber.close()
 
 # --------------------------------------------------------------- tarayici modu
 live_scanner = ScreenScanner(fps=10.0)
-live_scanner.set_mode(MODE_WINDOW)
 live_scanner.set_target_hwnd(hwnd)
 live_scanner.start()
 pump(app, 1.5)

@@ -153,6 +153,10 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
 
+    from app.services import sysprofile
+    if not sysprofile.ensure(app):
+        return 0
+
     # Uygulama geneli ikon: tüm pencereler, diyaloglar ve görev çubuğu logoyu gösterir.
     from PyQt5.QtGui import QIcon
     app.setWindowIcon(QIcon(resource_path("program.png")))
